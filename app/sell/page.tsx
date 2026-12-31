@@ -1,11 +1,13 @@
 'use client';
+import Link from 'next/link';
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { BadgeIndianRupee, Building2, CheckCircle2, ChevronDown, Factory, HandCoins, IndianRupee, ShieldCheck, Store, Truck, Warehouse } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
+import Footer from '@/components/Footer';
 import ToastViewport from '@/components/ToastViewport';
 import Reveal from '@/components/Reveal';
-import { CATEGORIES } from '@/data/catalog';
+import { CATEGORIES, poolFor } from '@/data/catalog';
 import { useStore } from '@/store/cartStore';
 import { themeCssVars } from '@/lib/themes';
 import { inr } from '@/lib/format';
@@ -65,7 +67,7 @@ export default function SellPage() {
   return (
     <div style={themeCssVars('all') as CSSProperties} className="min-h-screen bg-cream">
       <SiteHeader />
-      <main className="pb-28">
+      <main className="pb-28 lg:pb-10">
         {/* ── Hero ── */}
         <section className="relative overflow-hidden bg-brand-950 text-white" aria-label="Sell on Khanak">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -151,6 +153,47 @@ export default function SellPage() {
               </div>
             </section>
           ) : (
+                      <>
+                      <section className="mt-10" aria-label="Categories you can supply">
+            <Reveal>
+              <h2 className="text-xl sm:text-2xl font-black">Kin categories mein supply <span className="text-brand-700">kar sakte ho?</span></h2>
+              <p className="text-sm text-neutral-500 mt-1.5 leading-relaxed max-w-2xl">Har category par Khanak buyers har hafte order karte hain. Kisi bhi card par tap karo — wahan ki live demand, designs aur retail rates dekh lo. Phir neeche registration bhar do, verification call 24–48 ghante mein aayega.</p>
+            </Reveal>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+              {CATEGORIES.filter((c) => c.id !== 'all').map((c, i) => (
+                <Reveal key={c.id} delay={Math.min(i, 7) * 60}>
+                  <Link href={`/shop?cat=${c.id}`} className="block bg-white border border-brand-100 rounded-3xl overflow-hidden shadow-card hover:shadow-pop hover:-translate-y-0.5 transition-all group" aria-label={`${c.label} — live demand dekho`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={poolFor(c.id)[0]} alt={c.label} loading="lazy" className="w-full h-28 sm:h-32 object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <span className="block p-3.5">
+                      <span className="font-extrabold text-sm block leading-tight">{c.label}</span>
+                      <span className="text-[11px] text-neutral-400 block mt-0.5">{c.sub}</span>
+                      <span className="text-[11px] font-extrabold text-brand-700 block mt-1.5">Live demand dekho →</span>
+                    </span>
+                  </Link>
+                </Reveal>
+              ))}
+            </div>
+          </section>
+
+          <section className="mt-6 grid sm:grid-cols-3 gap-3" aria-label="Payouts, pickup and quality">
+            <Reveal><div className="bg-white border border-brand-100 rounded-3xl p-5 shadow-card h-full">
+              <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white grid place-items-center"><HandCoins size={20} /></span>
+              <h3 className="font-extrabold mt-3">Weekly payout, seedha bank mein</h3>
+              <p className="text-xs text-neutral-500 leading-relaxed mt-1">Har Monday pichhle hafte ki confirmed sales ka payout — koi credit-cycle jhanjhat nahi. Statement WhatsApp aur email par bhi milta hai.</p>
+            </div></Reveal>
+            <Reveal delay={80}><div className="bg-white border border-brand-100 rounded-3xl p-5 shadow-card h-full">
+              <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-700 to-brand-500 text-white grid place-items-center"><Truck size={20} /></span>
+              <h3 className="font-extrabold mt-3">Pickup tumhare sheher se</h3>
+              <p className="text-xs text-neutral-500 leading-relaxed mt-1">Ready stock Firozabad hub ya nazdeeki Khanak hub par de do. Pan-India delivery, COD handling aur tracking — sab hum sambhalte hain.</p>
+            </div></Reveal>
+            <Reveal delay={160}><div className="bg-white border border-brand-100 rounded-3xl p-5 shadow-card h-full">
+              <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-gold-500 to-gold-700 text-white grid place-items-center"><ShieldCheck size={20} /></span>
+              <h3 className="font-extrabold mt-3">Quality proof, phir order</h3>
+              <p className="text-xs text-neutral-500 leading-relaxed mt-1">Custom shade-match orders par pehle photo proof approve hota hai, phir making shuru. Breakage claims ke liye 7-day replacement policy seller ko cover karti hai.</p>
+            </div></Reveal>
+          </section>
+
             <section className="mt-6 bg-white border border-brand-100 rounded-3xl p-5 sm:p-7 shadow-card" aria-label="Seller registration form">
               <h2 className="text-xl font-black">Seller registration</h2>
               <p className="text-xs text-neutral-500 mt-1">Details sahi bharo — verification call isi number par aayegi. Koi fee nahi lagti.</p>
@@ -232,6 +275,7 @@ export default function SellPage() {
                 <p className="text-[11px] text-neutral-400 mt-2">Submit karne par tumhari details sirf verification ke liye use hongi. Spam calls bilkul nahi — sirf ek verification sampark.</p>
               </form>
             </section>
+            </>
           )}
 
           {/* ── FAQ ── */}
@@ -262,6 +306,7 @@ export default function SellPage() {
           </p>
         </div>
       </main>
+      <Footer />
       <WhatsAppFloat text="Namaste Khanak! Main apna stock Khanak par bechna chahta hoon. Seller registration ke baare mein details chahiye." />
       <ToastViewport />
     </div>

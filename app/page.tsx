@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { ArrowRight, BadgeCheck, Camera, Factory, Gift, ShieldCheck, ShoppingCart, Sparkles, Timer, Truck } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Camera, Factory, Gift, Mail, MessageCircle, ShieldCheck, ShoppingCart, Sparkles, Timer, Truck } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import CategoryRail from '@/components/CategoryRail';
 import ProductGrid from '@/components/ProductGrid';
@@ -11,6 +11,7 @@ import PersonalizeModal from '@/components/PersonalizeModal';
 import OrderModal from '@/components/OrderModal';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import MobileTabBar from '@/components/MobileTabBar';
+import Footer from '@/components/Footer';
 import ToastViewport from '@/components/ToastViewport';
 import BoutiquePanel from '@/components/BoutiquePanel';
 import Splash from '@/components/Splash';
@@ -56,6 +57,7 @@ export default function Home() {
   const landingSeen = useStore((s) => s.landingSeen); const setLandingSeen = useStore((s) => s.setLandingSeen);
   const setCustomerStatus = useStore((s) => s.setCustomerStatus);
   const productFlags = useStore((s) => s.productFlags); const hydrateProductFlags = useStore((s) => s.hydrateProductFlags);
+  const setAnnouncement = useStore((s) => s.setAnnouncement);
 
   const [boot, setBoot] = useState<'splash' | 'landing' | 'auth' | 'app'>('splash');
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
@@ -66,6 +68,9 @@ export default function Home() {
   const [personalise, setPersonalise] = useState<Product | null>(null);
   const [toast, setToast] = useState('');
   const [gridLoading, setGridLoading] = useState(false);
+
+  // Admin announcement bar — sync on boot (Navbar marquee reads it).
+  useEffect(() => { fetch('/api/announcement').then((r) => r.json()).then((d) => { if (typeof d.text === 'string') setAnnouncement(d.text); }).catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Admin product controls (pulled items, pins, stock/price) — sync on boot.
   useEffect(() => {
@@ -154,29 +159,13 @@ export default function Home() {
   const openTracker = (o: Order) => { setTrackOrderId(o.id); setAccountOpen(true); };
   const scrollGrid = () => document.getElementById('grid')?.scrollIntoView({ behavior: 'smooth' });
 
-  const banners = [
-    {
-      eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'),
-      cta: t(lang, 'hero1c'), icon: <Camera size={20} />, cls: 'from-brand-900 via-brand-700 to-brand-500', img: '/images/custom/01.jpg',
-      onClick: () => setShadeOpen(true),
-    },
-    {
-      eyebrow: 'Firozabad Karkhana Direct', title: t(lang, 'hero2t'), sub: t(lang, 'hero2s'),
-      cta: t(lang, 'hero2c'), icon: <Factory size={20} />, cls: 'from-emerald-950 via-emerald-800 to-emerald-600', img: '/images/glass/06.jpg',
-      onClick: () => { setMode('instant'); setCategory('glass'); scrollGrid(); },
-    },
-    {
-      eyebrow: 'Bridal Keepsake', title: t(lang, 'hero3t'), sub: t(lang, 'hero3s'),
-      cta: t(lang, 'hero3c'), icon: <Gift size={20} />, cls: 'from-gold-700 via-gold-600 to-gold-400 text-brand-950', img: '/images/velvet/02.jpg',
-      onClick: () => { setMode('instant'); setCategory('velvet'); scrollGrid(); },
-    },
-  ];
-
   const offerSlides: OfferSlide[] = [
     { id: 'promo-bride', eyebrow: 'Promo · Tap to apply', title: 'BRIDE10 — 10% OFF', sub: 'Bridal orders over ₹999 par flat 10% off (max ₹250). Cart mein auto-apply ho jayega.', cta: 'Apply BRIDE10', cls: 'from-brand-900 via-brand-700 to-brand-500', icon: 'percent', onClick: () => setToast(applyPromo('BRIDE10')) },
     { id: 'promo-first', eyebrow: 'New here?', title: 'FIRST50 — ₹50 OFF', sub: 'Pehle order par ₹50 off, ₹499+ ke orders par. Kada pair se shuruaat karo.', cta: 'Apply FIRST50', cls: 'from-emerald-950 via-emerald-800 to-emerald-600', icon: 'percent', onClick: () => setToast(applyPromo('FIRST50')) },
     { id: 'shade', eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'), cta: t(lang, 'hero1c'), cls: 'from-fuchsia-950 via-fuchsia-800 to-fuchsia-600', icon: 'camera', image: '/images/custom/03.jpg', onClick: () => setShadeOpen(true) },
     { id: 'boutique', eyebrow: 'Boutique B2B', title: 'Karkhana Sample Packs', sub: '₹999 se shuruaat — 12 styles test karo, phir bulk lot lo. GST invoice included.', cta: 'Boutique mode kholo', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'factory', image: '/images/bridal/06.jpg', onClick: () => { setMode('boutique'); document.getElementById('boutique')?.scrollIntoView({ behavior: 'smooth' }); } },
+    { id: 'karkhana', eyebrow: 'Firozabad Karkhana Direct', title: 'Glass chudi — factory rate par', sub: 'Beech ke dealer hatao. Karkhane se seedha glass chudi dozen sirf ₹299 se, 2–4 din mein delivery.', cta: 'Glass chudi dekho', cls: 'from-emerald-950 via-emerald-800 to-emerald-600', icon: 'factory', image: '/images/glass/06.jpg', onClick: () => { setCategory('glass'); scrollGrid(); } },
+    { id: 'velvet', eyebrow: 'Bridal Keepsake', title: 'Velvet box par naam engraving', sub: 'Bride ka naam + wedding date gold-foil mein — pehle spelling proof, phir packing. Shaadi ka perfect gift.', cta: 'Velvet boxes dekho', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'gift', image: '/images/velvet/02.jpg', onClick: () => { setCategory('velvet'); scrollGrid(); } },
   ];
 
   if (boot === 'splash') return <Splash onDone={() => setBoot(!landingSeen || !langChosen ? 'landing' : user ? 'app' : 'auth')} />;
@@ -210,46 +199,11 @@ export default function Home() {
       <Navbar onOpenCart={() => setCartOpen(true)} onOpenAccount={() => { setTrackOrderId(null); setAccountOpen(true); }} onOpenShade={() => setShadeOpen(true)} />
       <CategoryRail onOpenShade={() => setShadeOpen(true)} />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-4 pb-28 sm:pb-10">
-        {/* Mode switch */}
-        <div className="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar" role="tablist" aria-label="Shopping mode">
-          {([
-            { id: 'instant', label: t(lang, 'modeInstant'), desc: 'Hub-ready sets' },
-            { id: 'custom', label: t(lang, 'modeCustom'), desc: 'Made to your shade' },
-            { id: 'boutique', label: t(lang, 'modeBoutique'), desc: 'Samples & karkhana lots' },
-          ] as const).map((m) => (
-            <button key={m.id} role="tab" aria-selected={mode === m.id} onClick={() => { setMode(m.id); if (m.id === 'boutique') document.getElementById('boutique')?.scrollIntoView({ behavior: 'smooth' }); else scrollGrid(); }}
-              className={`shrink-0 px-3.5 py-2 rounded-full border-2 text-left transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${mode === m.id ? 'bg-brand-700 text-white border-brand-700 shadow-card scale-[1.03]' : 'bg-white border-brand-100 text-neutral-700 hover:border-brand-300 hover:scale-[1.02]'}`}>
-              <span className="block text-[13px] font-extrabold leading-tight">{m.label}</span>
-              <span className={`block text-[10px] ${mode === m.id ? 'text-brand-200' : 'text-neutral-400'}`}>{m.desc}</span>
-            </button>
-          ))}
-          <span className="ml-auto hidden md:flex items-center gap-1.5 text-xs font-semibold text-neutral-500 shrink-0"><Timer size={14} className="text-brand-600" /> {location.city} {location.pincode} · {location.eta}</span>
-        </div>
-
+      <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-4 pb-28 lg:pb-10">
         {/* Blinkit/Flipkart-Mint style: auto-sliding offers right under search */}
         <div className="mt-3 animate-rise" key={lang}>
           <OfferCarousel slides={offerSlides} lang={lang} />
         </div>
-
-        {/* Hero banners */}
-        <Reveal className="mt-3">
-          <section className="grid md:grid-cols-3 gap-2.5 sm:gap-3.5" aria-label="Offers">
-            {banners.map((b, i) => (
-              <button key={b.title} onClick={b.onClick} style={{ transitionDelay: `${i * 60}ms` }} className={`relative overflow-hidden rounded-3xl p-4 sm:p-5 text-left bg-gradient-to-br ${b.cls} text-white shadow-card hover:shadow-pop hover:-translate-y-1 hover:scale-[1.02] transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600`}>
-                {'img' in b && b.img && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={b.img} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover opacity-30 group-hover:scale-105 transition-transform duration-700" loading="lazy" />
-                )}
-                <span className="relative w-10 h-10 rounded-2xl bg-white/15 grid place-items-center mb-2.5 animate-floaty" style={{ animationDelay: `${i * 400}ms` }}>{b.icon}</span>
-                <span className="relative block text-[10px] font-extrabold tracking-[.16em] uppercase opacity-80">{b.eyebrow}</span>
-                <span className="relative block text-lg sm:text-xl font-black leading-tight mt-0.5">{b.title}</span>
-                <span className="relative block text-xs opacity-85 mt-1 leading-relaxed">{b.sub}</span>
-                <span className="relative inline-flex items-center gap-1 mt-3 text-xs font-extrabold bg-white text-brand-900 rounded-full px-3 py-1.5">{b.cta} <ArrowRight size={13} /></span>
-              </button>
-            ))}
-          </section>
-        </Reveal>
 
         {/* Trust strip */}
         <Reveal delay={80}>
@@ -327,7 +281,21 @@ export default function Home() {
             ))}
           </section>
         </Reveal>
+        <section className="mt-8 bg-white border border-brand-100 rounded-3xl p-5 shadow-card" aria-label="Contact Khanak">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 grid place-items-center shrink-0"><MessageCircle size={20} /></span>
+            <div className="flex-1 min-w-[200px]">
+              <h2 className="font-extrabold">Kuch poochna hai? Hum yahi hain.</h2>
+              <p className="text-xs text-neutral-500 mt-0.5">Order, size, breakage ya bulk — subah 9 se raat 9, WhatsApp par turant jawab milta hai.</p>
+            </div>
+            <span className="flex flex-wrap gap-2">
+              <a href="https://wa.me/918859985492?text=Namaste%20Khanak!%20Mujhe%20bangles%20ke%20baare%20mein%20kuch%20poochna%20hai." target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#128C4B] text-white text-sm font-extrabold hover:bg-[#0e7a3f] active:scale-95 transition"><MessageCircle size={15} /> WhatsApp · 88599 85492</a>
+              <a href="mailto:techstudio7808@gmail.com" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-brand-200 text-brand-700 text-sm font-extrabold hover:bg-brand-50 active:scale-95 transition"><Mail size={15} /> techstudio7808@gmail.com</a>
+            </span>
+          </div>
+        </section>
       </main>
+      <Footer />
 
       <footer className="bg-brand-950 text-brand-100">
         <div className="max-w-7xl mx-auto px-4 py-8 grid sm:grid-cols-4 gap-6 text-sm">

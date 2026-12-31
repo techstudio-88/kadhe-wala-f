@@ -200,3 +200,14 @@ supabase/schema.sql    # tables + RLS demo policies
   - **Audit log** — order status/rejections, customer hold/block, product changes, seller decisions and match reviews are recorded (`/api/admin/audit`, Super Admin) and shown on the Overview tab.
   - **Seller Applications tab**, **Export Orders (CSV)**, icon stat cards, and a full professional copy pass across the panel.
 - **SEO / AEO / GEO** — honest metadata (2–4 day delivery), Open Graph/Twitter cards, Organization + WebSite JSON-LD, Product JSON-LD, FAQ with FAQPage schema on the landing page, `sitemap.xml`, `robots.txt`, PWA manifest with generated icons, and an `llms.txt` fact sheet for AI assistants. Set `NEXT_PUBLIC_SITE_URL` to the production domain.
+
+## V7 — Home polish, search page, Coupons & Announcements admin
+
+- **Home simplified**: the 3 mode pills (Standard/Custom/Boutique) and the 3 hero banner cards were removed. The shade-match, Firozabad karkhana and velvet-box messages now live as slides inside the auto-sliding offers carousel — boutique access stays on the carousel's 4th slide.
+- **Search opens a results page**: Navbar search (typing + suggestion tap + voice) now navigates to `/shop?q=…` instead of scrolling the home grid; `/shop?cat=…` deep-links a category too (used by the seller page).
+- **Business contact everywhere**: WhatsApp **+91 88599 85492** and **techstudio7808@gmail.com** are wired into the floating WhatsApp button (`wa.me/918859985492`), a home contact strip, a shared `Footer` (home/shop/sell) and the landing footer.
+- **Mobile bottom taskbar fixed**: now visible below `lg` (was `sm:hidden`, which hid it in tablet-width preview panes) on home + all SiteHeader pages.
+- **Admin — Coupons & Offers tab** (Super Admin): create/edit/delete live coupons (`/api/admin/coupons`, audited); the storefront hydrates its promo engine from `/api/coupons` on boot.
+- **Admin — Announcement bar** (Super Admin): publish a store-wide marquee message from Overview (`/api/admin/announcement`); blank = default messages.
+- **Admin — CSV exports**: customers and products spreadsheets alongside the existing orders export.
+- **/sell upgrades**: category browse cards (live demand per category → `/shop?cat=…`), weekly-payout / pickup / quality-proof cards, and the shared footer.
