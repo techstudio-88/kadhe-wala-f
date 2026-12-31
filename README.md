@@ -151,3 +151,38 @@ supabase/schema.sql    # tables + RLS demo policies
   floating WhatsApp button, global toast viewport, shared `OrderTimeline`
   (admin status → customer tracking stays in sync), `SiteHeader` across dedicated
   pages, and `/api/health`.
+
+## V5 — Pro Admin, Cinematic Landing, Contextual Permissions
+
+- **Admin Panel (`/admin`) upgraded to a control room:**
+  - **Overview dashboard** — aaj ki kamai, kul kamai, dispatch-pending, avg order
+    value, items sold, customers (hold/ban counts), 7-day revenue bars, top-5
+    products, haal ke orders, and a **High-value watchlist (₹50,000+)** with a
+    red ₹2Lakh+ alert — bade orders pehle verify karo.
+  - **Orders** — puri detail khulti hai: customer, phone (tap-to-call), full
+    address, har item (size, custom shade/finish, engraving naam), bill, aur
+    wahi timeline jo customer dekhta hai. Status manually update karo
+    (CONFIRMED → PACKED → SHIPPED → OUT_FOR_DELIVERY → DELIVERED), 1-tap
+    **Dispatch**, ya kisi order ko **Refuse** (CANCELLED) karo — jaise koi
+    ₹5,00,000 wala box order galti se aa gaya ho.
+  - **Customers** — har customer: orders, kul kharcha, status control.
+    **HOLD** = login/browse chalega lekin order nahi hoga (checkout par saaf
+    message). **BAN** = login hi band (server `/api/auth` 403 deta hai).
+    Kisi ko bina order ke bhi number daal kar pehle se hold/ban kar sakte ho.
+    Backed by `/api/admin/customers` + `/api/customer-status`.
+  - **Products** — kaunsa item **upar pin** ho (⭐), kaunsa **band** ho shop
+    mein (customer ko dikhega hi nahi), live price/stock edit. Sab
+    `/api/admin/products` + `/api/product-flags` se turant sab visitors par
+    lagu hota hai (home, shop, gift-boxes, product page).
+  - Matches aur Support tabs pehle jaise hi hain.
+- **Cinematic landing page** (`components/Landing.tsx`) — 5-second logo splash
+  ke baad full-screen hero (Ken-Burns photo, floating price cards), scrolling
+  marquee, stats, photo category tiles, feature cards, offers, kaise-kaam-karta-hai,
+  testimonials — upar **language chips (11)**, neeche sticky **Start Purchasing**
+  bar. Category tile tap karte hi wahi category khulti hai.
+- **Permissions ab sirf use-time par** — puraana upfront onboarding permission
+  step hata diya. Mic permission voice-search tap par, camera shade-match photo
+  par, location checkout par "Meri location detect karo" button se. Landing par
+  koi permission nahi maangi jaati.
+- **Dynamic cart pill** — item add hote hi floating cart pill pop+bounce
+  animation se react karta hai (`cartBump`).

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSupabaseServer } from '@/lib/supabase';
 import { DEMO_EMAIL, DEMO_HASH } from '@/lib/auth';
+import { findCustomerStatus } from '@/lib/customerBook';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,12 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 422 });
   const { mode, email, passwordHash, name, phone } = parsed.data;
   const clean = email.toLowerCase();
+  // Account control gate: BANNED = no login at all. HOLD = login allowed,
+  // tag rides along so checkout refuses ordering (see /api/customer-status).
+  const gateStatus = (phoneHint = '') =>
+    mode === 'login' ? findCustomerStatus({ email: clean, phone: phoneHint || phone || '' }) : 'NORMAL';
+  const bannedResponse = () =>
+    NextResponse.json({ ok: false, banned: true, msg: 'Ye account band hai. Agar galti lagi hai to Khanak support ko WhatsApp karo — appeal par review hoga.' }, { status: 403 });
   const supabase = getSupabaseServer();
 
   if (supabase) {
@@ -35,14 +42,16 @@ export async function POST(req: NextRequest) {
       }
       const { data } = await supabase.from('khanak_users').select('name,email,phone,password_hash').eq('email', clean).maybeSingle();
       if (data && data.password_hash === passwordHash) {
-        return NextResponse.json({ ok: true, persisted: 'supabase', user: { name: data.name || '', email: data.email, phone: data.phone || '' } });
+        if (gateStatus(data.phone || '') === 'BANNED') return bannedResponse();
+        return NextResponse.json({ ok: true, persisted: 'supabase', customerStatus: gateStatus(data.phone || ''), user: { name: data.name || '', email: data.email, phone: data.phone || '' } });
       }
       if (data) return NextResponse.json({ ok: false, msg: 'Incorrect password.' }, { status: 401 });
     } catch { /* fall through to demo check */ }
   }
 
   if (mode === 'login' && clean === DEMO_EMAIL && passwordHash === DEMO_HASH) {
-    return NextResponse.json({ ok: true, persisted: 'demo-seed', user: { name: 'Tech Studio', email: DEMO_EMAIL, phone: '' } });
+    if (gateStatus('') === 'BANNED') return bannedResponse();
+    return NextResponse.json({ ok: true, persisted: 'demo-seed', customerStatus: gateStatus(''), user: { name: 'Tech Studio', email: DEMO_EMAIL, phone: '' } });
   }
   if (mode === 'signup') return NextResponse.json({ ok: true, persisted: 'local', user: { name: name || '', email: clean, phone: phone || '' } });
   return NextResponse.json({ ok: false, msg: 'Invalid credentials.' }, { status: 401 });

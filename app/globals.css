@@ -57,3 +57,9 @@ button, a, [role='button'] { touch-action: manipulation; -webkit-tap-highlight-c
   button:active, a:active { scale: .96; }
   .group:active { scale: .99; }
 }
+
+/* Landing cinematic zoom + cart pill pop */
+@keyframes kenburns { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.14) translate(-1.5%, 1.5%); } }
+.kenburns { animation: kenburns 18s ease-in-out infinite alternate; will-change: transform; }
+@keyframes cartpop { 0% { transform: scale(1); } 35% { transform: scale(1.16) rotate(-2deg); } 70% { transform: scale(.95); } 100% { transform: scale(1); } }
+.animate-cartpop { animation: cartpop .45s cubic-bezier(.34,1.56,.64,1); }

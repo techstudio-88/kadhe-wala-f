@@ -9,14 +9,15 @@ import WhatsAppFloat from '@/components/WhatsAppFloat';
 import ToastViewport from '@/components/ToastViewport';
 import Reveal from '@/components/Reveal';
 import { IMAGE_POOL, PRODUCTS, type Product } from '@/data/catalog';
-import { useStore } from '@/store/cartStore';
+import { applyProductFlags, useStore } from '@/store/cartStore';
 import { themeCssVars } from '@/lib/themes';
 
 export default function GiftBoxesPage() {
   const pushToast = useStore((s) => s.pushToast);
+  const productFlags = useStore((s) => s.productFlags);
   const [personalise, setPersonalise] = useState<Product | null>(null);
   const [bride, setBride] = useState(''); const [date, setDate] = useState('');
-  const boxes = useMemo(() => PRODUCTS.filter((p) => p.category === 'velvet' || p.personalisable), []);
+  const boxes = useMemo(() => applyProductFlags(PRODUCTS, productFlags).filter((p) => p.category === 'velvet' || p.personalisable), [productFlags]);
   const qrValue = `Khanak Gift Box — Bride: ${bride || 'Your Bride'}${date ? ` · Wedding: ${new Date(date + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''} · Scan to open your keepsake. Thank you for shopping with Khanak (Firozabad).`;
 
   return (
