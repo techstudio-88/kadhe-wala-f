@@ -1,0 +1,111 @@
+'use client';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { ENGRAVING_FEE, FREE_DELIVERY_ABOVE, PROMOS, SIZES, type BangleSize } from '@/data/catalog';
+
+export interface Personalisation { brideName: string; groomNote?: string; weddingDate?: string; boxColor?: string }
+export interface CartItem {
+  key: string; productId: string; name: string; pack: string;
+  price: number; mrp: number; qty: number; size: BangleSize;
+  etaLabel: string; instant: boolean; art: string; colors: [string, string, string];
+  personalisation?: Personalisation;
+  custom?: { shadeName: string; shadeCss: string; style: string };
+}
+export interface Order {
+  id: string; items: CartItem[]; subtotal: number; discount: number; promoCode?: string;
+  deliveryFee: number; handlingFee: number; engravingFee: number; total: number;
+  name: string; phone: string; address: string; pincode: string; city: string;
+  payment: string; etaLabel: string; hasCustom: boolean; createdAt: number; hub: string;
+}
+export interface Address { id: string; label: string; line: string; pincode: string; city: string }
+export type Mode = 'instant' | 'custom' | 'boutique';
+
+interface State {
+  items: CartItem[]; promoCode?: string; orders: Order[]; wishlist: string[];
+  defaultSize: BangleSize; profile: { name: string; phone: string };
+  addresses: Address[]; location: { pincode: string; area: string; city: string; eta: string; hub: string };
+  // transient UI (not persisted)
+  query: string; category: string; mode: Mode;
+  setQuery: (q: string) => void; setCategory: (c: string) => void; setMode: (m: Mode) => void;
+  addItem: (item: Omit<CartItem, 'key' | 'qty'>, qty?: number) => void;
+  inc: (key: string) => void; dec: (key: string) => void; removeItem: (key: string) => void; clearCart: () => void;
+  applyPromo: (code: string) => string; clearPromo: () => void;
+  addOrder: (o: Order) => void; reorder: (o: Order) => void;
+  toggleWish: (id: string) => void;
+  setDefaultSize: (s: BangleSize) => void; setProfile: (p: { name: string; phone: string }) => void;
+  addAddress: (a: Omit<Address, 'id'>) => void; removeAddress: (id: string) => void;
+  setLocation: (l: State['location']) => void;
+}
+
+export const keyFor = (productId: string, size: string, p?: Personalisation, customName?: string) =>
+  [productId, size, customName || '', p?.brideName || '', p?.weddingDate || ''].join('|');
+
+export const useStore = create<State>()(persist((set, get) => ({
+  items: [], promoCode: undefined, orders: [], wishlist: [],
+  defaultSize: '2-4', profile: { name: '', phone: '' },
+  addresses: [{ id: 'a1', label: 'Home', line: 'House 12, Civil Lines, Near Clock Tower', pincode: '244001', city: 'Moradabad' }],
+  location: { pincode: '244001', area: 'Civil Lines', city: 'Moradabad', eta: '12–20 mins', hub: 'Moradabad Mini Hub' },
+  query: '', category: 'all', mode: 'instant',
+  setQuery: (query) => set({ query }), setCategory: (category) => set({ category }), setMode: (mode) => set({ mode }),
+  addItem: (item, qty = 1) => set((s) => {
+    const key = keyFor(item.productId, item.size, item.personalisation, item.custom?.shadeName);
+    const ex = s.items.find((i) => i.key === key);
+    if (ex) return { items: s.items.map((i) => i.key === key ? { ...i, qty: Math.min(20, i.qty + qty) } : i) };
+    return { items: [...s.items, { ...item, key, qty }] };
+  }),
+  inc: (key) => set((s) => ({ items: s.items.map((i) => i.key === key ? { ...i, qty: Math.min(20, i.qty + 1) } : i) })),
+  dec: (key) => set((s) => ({ items: s.items.map((i) => i.key === key ? { ...i, qty: i.qty - 1 } : i).filter((i) => i.qty > 0) })),
+  removeItem: (key) => set((s) => ({ items: s.items.filter((i) => i.key !== key) })),
+  clearCart: () => set({ items: [], promoCode: undefined }),
+  applyPromo: (code) => {
+    const c = code.trim().toUpperCase();
+    const promo = PROMOS.find((p) => p.code === c);
+    if (!promo) return 'Invalid promo code';
+    const sub = get().items.reduce((a, i) => a + i.price * i.qty, 0);
+    if (sub < promo.min) return `${c} needs a minimum order of ₹${promo.min.toLocaleString('en-IN')}`;
+    set({ promoCode: c }); return `${c} applied — ${promo.label}`;
+  },
+  clearPromo: () => set({ promoCode: undefined }),
+  addOrder: (o) => set((s) => ({ orders: [o, ...s.orders] })),
+  reorder: (o) => set((s) => {
+    const items = [...s.items];
+    o.items.forEach((oi) => {
+      const ex = items.find((i) => i.key === oi.key);
+      if (ex) ex.qty = Math.min(20, ex.qty + oi.qty); else items.push({ ...oi });
+    });
+    return { items };
+  }),
+  toggleWish: (id) => set((s) => ({ wishlist: s.wishlist.includes(id) ? s.wishlist.filter((w) => w !== id) : [...s.wishlist, id] })),
+  setDefaultSize: (defaultSize) => set({ defaultSize }),
+  setProfile: (profile) => set({ profile }),
+  addAddress: (a) => set((s) => ({ addresses: [...s.addresses, { ...a, id: 'a' + Date.now() }] })),
+  removeAddress: (id) => set((s) => ({ addresses: s.addresses.filter((a) => a.id !== id) })),
+  setLocation: (location) => set({ location }),
+}), {
+  name: 'khanak-store-v1',
+  partialize: (s) => ({ items: s.items, promoCode: s.promoCode, orders: s.orders, wishlist: s.wishlist, defaultSize: s.defaultSize, profile: s.profile, addresses: s.addresses, location: s.location }),
+}));
+
+export interface Totals { subtotal: number; mrpTotal: number; discount: number; deliveryFee: number; handlingFee: number; engravingFee: number; total: number; count: number; savings: number }
+export function cartTotals(items: CartItem[], promoCode?: string): Totals {
+  const subtotal = items.reduce((a, i) => a + i.price * i.qty, 0);
+  const mrpTotal = items.reduce((a, i) => a + (i.mrp || i.price) * i.qty, 0);
+  const engravingFee = items.reduce((a, i) => a + (i.personalisation ? ENGRAVING_FEE * i.qty : 0), 0);
+  const promo = PROMOS.find((p) => p.code === promoCode);
+  let discount = 0;
+  if (promo && subtotal >= promo.min) {
+    discount = promo.kind === 'pct' ? Math.min(promo.cap || Infinity, Math.round(subtotal * promo.value / 100)) : promo.value;
+  }
+  const deliveryFee = items.length === 0 || subtotal >= FREE_DELIVERY_ABOVE ? 0 : 49;
+  const handlingFee = items.length === 0 || subtotal >= 999 ? 0 : 25;
+  return { subtotal, mrpTotal, discount, deliveryFee, handlingFee, engravingFee, total: Math.max(0, subtotal - discount + deliveryFee + handlingFee + engravingFee), count: items.reduce((a, i) => a + i.qty, 0), savings: (mrpTotal - subtotal) + discount };
+}
+
+/** Demo-accelerated live tracking step: a step every ~18s (instant) / 40s (custom). */
+export function trackingStep(order: Order, now = Date.now()): number {
+  const elapsedSec = Math.max(0, (now - order.createdAt) / 1000);
+  const per = order.hasCustom ? 40 : 18;
+  return Math.min(4, Math.floor(elapsedSec / per));
+}
+export const TRACKING_STEPS = ['Confirmed', 'Karkhana / Hub Packed', 'Rider Assigned', 'Out for Delivery', 'Delivered'];
+export { SIZES };
