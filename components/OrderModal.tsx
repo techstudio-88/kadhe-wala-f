@@ -1,41 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Bike, Check, Clock3, Globe, Heart, LogOut, MapPin, PackageCheck, Phone, Plus, RotateCcw, Trash2, User, X } from 'lucide-react';
+import { Bike, Check, Clock3, Download, Globe, Heart, LogOut, MapPin, PackageCheck, Phone, Plus, RotateCcw, Trash2, User, X } from 'lucide-react';
 import { LANGS, t } from '@/lib/i18n';
 import { SIZES, type BangleSize } from '@/data/catalog';
 import { TRACKING_STEPS, trackingStep, useStore, type Order } from '@/store/cartStore';
 import { inr } from '@/lib/format';
 import BangleArt from './BangleArt';
 import OrderTimeline from './OrderTimeline';
-
-function Timeline({ order, now }: { order: Order; now: number }) {
-  const step = trackingStep(order, now);
-  return (
-    <ol className="relative mt-3 space-y-4" aria-label="Order status timeline">
-      {TRACKING_STEPS.map((label, i) => {
-        const done = i < step, current = i === step;
-        return (
-          <li key={label} className="flex gap-3 relative">
-            {i < TRACKING_STEPS.length - 1 && <span className={`absolute left-[13px] top-7 w-[3px] h-6 rounded ${i < step ? 'bg-emerald-500' : 'bg-neutral-200'}`} aria-hidden />}
-            <span className={`relative z-10 w-7 h-7 rounded-full grid place-items-center shrink-0 border-2 ${done ? 'bg-emerald-500 border-emerald-500 text-white' : current ? 'bg-brand-700 border-brand-700 text-white animate-pulse' : 'bg-white border-neutral-300 text-neutral-300'}`}>
-              {done ? <Check size={14} /> : current ? <Bike size={14} /> : <span className="w-2 h-2 rounded-full bg-current" />}
-            </span>
-            <span>
-              <span className={`block text-sm font-bold ${i <= step ? 'text-neutral-900' : 'text-neutral-400'}`}>{label}</span>
-              <span className="block text-[11px] text-neutral-400">
-                {i === 0 && new Date(order.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
-                {i === 1 && (current || done ? order.hub : 'Waiting for hub confirmation')}
-                {i === 2 && (i < step ? 'Handed to courier partner · tracking shared on SMS' : 'Courier pickup happens once packed') }
-                {i === 3 && (i === step ? 'Your bangles are out for delivery today' : 'Coming up next')}
-                {i === 4 && (done ? 'Delivered. Enjoy your bangles!' : order.hasCustom ? 'Custom-made set · arrives in 4-6 days' : `Arriving ${order.etaLabel}`)}
-              </span>
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
+import { downloadInvoice } from '@/lib/invoice';
 
 export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, onLogout }: { open: boolean; onClose: () => void; initialOrderId?: string | null; onCartOpen: () => void; onLogout?: () => void }) {
   const orders = useStore((s) => s.orders); const reorder = useStore((s) => s.reorder);
@@ -84,7 +56,7 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
 
   return (
     <div className="fixed inset-0 z-[65] bg-black/55 grid place-items-end sm:place-items-center sm:p-4 animate-fadein" role="dialog" aria-modal="true" aria-label="Orders and account" onClick={onClose}>
-      <div className="bg-cream w-full sm:max-w-2xl max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl animate-rise" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-cream w-full sm:max-w-4xl max-h-[94vh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl animate-rise" onClick={(e) => e.stopPropagation()}>
         <header className="sticky top-0 bg-brand-900 text-white px-5 py-4 rounded-t-3xl z-10">
           <div className="flex items-start gap-3">
             <span className="w-11 h-11 rounded-2xl bg-gold-400 text-brand-950 grid place-items-center shrink-0"><User size={22} /></span>
@@ -109,12 +81,12 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
               <div className="text-center py-12">
                 <PackageCheck size={46} className="mx-auto text-brand-200" />
                 <h3 className="font-extrabold mt-3">No orders yet</h3>
-                <p className="text-sm text-neutral-500 mt-1">Your first bridal set is 15 minutes away.</p>
+                <p className="text-sm text-neutral-500 mt-1">Ready sets arrive in 2–4 days — start with a kada pair or a glass chudi dozen.</p>
                 <button onClick={onClose} className="mt-4 px-5 py-2.5 rounded-xl bg-brand-700 text-white font-bold text-sm">Start shopping</button>
               </div>
             ) : (
-              <div className="grid sm:grid-cols-[1fr_1.2fr] gap-4">
-                <div className="space-y-2">
+              <div className="grid lg:grid-cols-[300px_minmax(0,1fr)] items-start gap-4">
+                <div className="space-y-2 min-w-0">
                   {orders.map((o) => (
                     <button key={o.id} onClick={() => setSelectedId(o.id)} aria-pressed={selected?.id === o.id}
                       className={`w-full text-left bg-white border-2 rounded-2xl p-3 ${selected?.id === o.id ? 'border-brand-600 shadow-card' : 'border-brand-100 hover:border-brand-300'}`}>
@@ -128,13 +100,14 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
                   ))}
                 </div>
                 {selected && (
-                  <div className="bg-white border border-brand-100 rounded-2xl p-4 h-fit animate-rise">
+                  <div className="bg-white border border-brand-100 rounded-2xl p-4 h-fit min-w-0 animate-rise">
                     <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="font-extrabold">Order #{selected.id}</p>
-                        <p className="text-xs text-neutral-500 flex items-center gap-1"><Clock3 size={12} /> {selected.etaLabel} · {selected.payment} · {inr(selected.total)}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-extrabold truncate">Order #{selected.id}</p>
+                        <p className="text-xs text-neutral-500 flex items-center gap-1 min-w-0"><Clock3 size={12} className="shrink-0" /> <span className="min-w-0">{selected.etaLabel} · {selected.payment} · {inr(selected.total)}</span></p>
                       </div>
-                      <button onClick={() => { reorder(selected); onClose(); onCartOpen(); }} className="flex flex-col items-center px-3 py-2 rounded-lg bg-brand-700 text-white hover:bg-brand-800 shrink-0 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"><span className="flex items-center gap-1.5 text-xs font-extrabold"><RotateCcw size={13} /> Reorder matching sets</span><span className="text-[9px] text-brand-200 font-semibold">bridesmaids / family ke liye 1-tap</span></button>
+                      <span className="flex flex-col gap-1.5 shrink-0"><button onClick={() => { reorder(selected); onClose(); onCartOpen(); }} className="flex flex-col items-center px-3 py-2 rounded-lg bg-brand-700 text-white hover:bg-brand-800 shrink-0 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"><span className="flex items-center gap-1.5 text-xs font-extrabold"><RotateCcw size={13} /> Reorder matching sets</span><span className="text-[9px] text-brand-200 font-semibold">bridesmaids / family ke liye 1-tap</span></button>
+                      <button onClick={() => downloadInvoice(selected)} className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border-2 border-brand-600 text-brand-700 text-xs font-extrabold hover:bg-brand-50 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"><Download size={13} /> Download Invoice</button></span>
                     </div>
                     <div className="mt-3 space-y-1.5">
                       {selected.items.map((i) => (

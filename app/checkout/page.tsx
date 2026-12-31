@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Gift, Loader2, LocateFixed, MapPin, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, FileText, Gift, Loader2, LocateFixed, MapPin, ShieldCheck, Truck } from 'lucide-react';
 import { nearestHub, requestCurrentPosition } from '@/lib/geo';
 import SiteHeader from '@/components/SiteHeader';
 import ToastViewport from '@/components/ToastViewport';
@@ -28,6 +28,7 @@ export default function CheckoutPage() {
   const [proofOk, setProofOk] = useState(false);
 
   const totals = cartTotals(items, promoCode);
+  const etaEnd = (() => { const m = /(\d+)\s*-\s*(\d+)/.exec(location.eta); const days = m ? parseInt(m[2], 10) : 4; return new Date(Date.now() + days * 86400000).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); })();
   const selectedAddr = addresses.find((a) => a.id === addrId) || addresses[0];
   const needsProof = items.some((i) => i.custom || i.personalisation);
 
@@ -96,6 +97,15 @@ export default function CheckoutPage() {
         <Link href="/cart" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline"><ArrowLeft size={15} /> Back to cart</Link>
         <h1 className="text-2xl sm:text-3xl font-black mt-2 animate-rise">Checkout</h1>
         <p className="text-sm text-neutral-500 mt-1">COD / UPI ready · delivery {location.eta} mein {location.city} tak</p>
+        <ol className="flex items-center gap-1.5 mt-4 max-w-md" aria-label="Checkout steps">
+          {[{ label: 'Cart', state: 'done' }, { label: 'Details & Payment', state: 'current' }, { label: 'Confirmation', state: 'todo' }].map((s, i) => (
+            <li key={s.label} className="flex items-center gap-1.5 flex-1 last:flex-none">
+              <span className={`w-6 h-6 rounded-full grid place-items-center text-[11px] font-black shrink-0 ${s.state === 'done' ? 'bg-emerald-600 text-white' : s.state === 'current' ? 'bg-brand-700 text-white' : 'bg-white border-2 border-brand-200 text-neutral-400'}`}>{s.state === 'done' ? '✓' : i + 1}</span>
+              <span className={`text-xs font-extrabold whitespace-nowrap ${s.state === 'current' ? 'text-brand-800' : 'text-neutral-400'}`}>{s.label}</span>
+              {i < 2 && <span className="flex-1 h-0.5 rounded bg-brand-100 min-w-3" aria-hidden />}
+            </li>
+          ))}
+        </ol>
 
         {items.length === 0 ? (
           <div className="bg-white border border-dashed border-brand-200 rounded-3xl py-14 px-6 text-center mt-5 animate-rise">
@@ -190,6 +200,12 @@ export default function CheckoutPage() {
               </button>
               {placing && <div className="h-1.5 rounded-full bg-brand-50 overflow-hidden mt-2" aria-hidden><div className="h-full bg-gradient-to-r from-gold-400 to-brand-600 transition-all duration-700" style={{ width: `${[25, 60, 100][step]}%` }} /></div>}
               <p className="text-[11px] text-center text-neutral-400 mt-2 flex items-center justify-center gap-1"><Gift size={11} /> Order ke baad receipt QR ke saath milegi</p>
+              <div className="mt-4 space-y-2 border-t border-brand-100 pt-3.5 text-xs">
+                <p className="flex gap-2"><Truck size={15} className="text-brand-600 shrink-0 mt-0.5" /><span><b>Arrives by {etaEnd}</b> — {location.city} · {location.eta} delivery window</span></p>
+                <p className="flex gap-2"><FileText size={15} className="text-brand-600 shrink-0 mt-0.5" /><span><b>Downloadable tax invoice</b> — order ke baad order page se turant download karo.</span></p>
+                <p className="flex gap-2"><ShieldCheck size={15} className="text-emerald-600 shrink-0 mt-0.5" /><span><b>7-day breakage replacement</b> glass/lac par · <b>free size exchange</b> 2-2 → 2-10</span></p>
+                <p className="flex gap-2"><MapPin size={15} className="text-brand-600 shrink-0 mt-0.5" /><span>Dispatch hub: <b>{location.hub}</b> · COD ₹49,999 tak · UPI instant</span></p>
+              </div>
             </aside>
           </div>
         )}

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { use, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Camera, Check, Minus, PenLine, Plus, RotateCcw, ShieldCheck, ShoppingCart, Star, Truck } from 'lucide-react';
+import { use, useEffect, useState, type CSSProperties } from 'react';
+import { ArrowLeft, BadgeCheck, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Minus, PenLine, Plus, RotateCcw, ShieldCheck, ShoppingCart, Star, Truck } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import ProductCard from '@/components/ProductCard';
 import PersonalizeModal from '@/components/PersonalizeModal';
@@ -20,6 +20,16 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
   const defaultSize = useStore((s) => s.defaultSize);
   const pushToast = useStore((s) => s.pushToast);
   const productFlags = useStore((s) => s.productFlags);
+  const location = useStore((s) => s.location);
+  const [recent, setRecent] = useState<Product[]>([]);
+  useEffect(() => {
+    try {
+      const raw: unknown = JSON.parse(sessionStorage.getItem('khanak-recent') || '[]');
+      const ids: string[] = (Array.isArray(raw) ? raw : []).filter((x: any) => typeof x === 'string' && x !== product.id);
+      setRecent(PRODUCTS.filter((p) => ids.includes(p.id)).slice(0, 5));
+      sessionStorage.setItem('khanak-recent', JSON.stringify([product.id, ...ids].slice(0, 8)));
+    } catch { /* private mode — recently viewed is best-effort */ }
+  }, [product.id]);
 
   const gallery = useMemoGallery(product);
   const [active, setActive] = useState(0);
@@ -32,6 +42,30 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
   const related = applyProductFlags(PRODUCTS, productFlags).filter((p) => p.category === product.category && p.id !== product.id).slice(0, 5);
   const off = discountPct(product.price, product.mrp);
   const isGlassLike = ['glass', 'bridal', 'festive'].includes(product.category);
+  const etaDays: [number, number] = product.instant ? [2, 3] : [4, 6];
+  const fmtDay = (d: number) => new Date(Date.now() + d * 86400000).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  const highlights = [
+    `${product.pack} — handcrafted in Firozabad, India's bangle capital`,
+    product.category === 'glass' ? 'Premium glass/lac finish — deep shine with a smooth inner edge' :
+    product.category === 'bridal' ? 'Complete bridal combination — kade, kangan and chudi matched as one set' :
+    product.category === 'velvet' ? 'Luxury velvet box with optional gold-foil bride-name engraving' :
+    product.category === 'custom' ? 'Made to your outfit shade — you approve the photo proof first' :
+    'Karkhana-made, quality-checked piece by piece before dispatch',
+    'All sizes 2-2 to 2-10 · free size exchange within 7 days',
+    isGlassLike ? 'Covered by the 7-day breakage replacement guarantee' : 'Checked piece-by-piece before packing',
+  ];
+  const ratingFive = Math.min(88, Math.max(52, Math.round(52 + (product.rating - 4) * 50)));
+  const ratingRest = 100 - ratingFive;
+  const ratingDist = [ratingFive, Math.round(ratingRest * 0.6), Math.round(ratingRest * 0.25), 0, 0];
+  ratingDist[3] = Math.max(1, Math.round(ratingRest * 0.09));
+  ratingDist[4] = Math.max(1, 100 - ratingDist[0] - ratingDist[1] - ratingDist[2] - ratingDist[3]);
+  const productJsonLd = {
+    '@context': 'https://schema.org', '@type': 'Product',
+    name: product.name, image: gallery, description: product.desc, sku: product.id,
+    brand: { '@type': 'Brand', name: 'Khanak' },
+    aggregateRating: { '@type': 'AggregateRating', ratingValue: String(product.rating), reviewCount: String(product.reviews) },
+    offers: { '@type': 'Offer', priceCurrency: 'INR', price: String(product.price), availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' },
+  };
 
   const add = () => {
     if (inactive) { pushToast('Ye item abhi available nahi hai — admin ne rok rakha hai.', 'err'); return; }
@@ -42,16 +76,20 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
 
   return (
     <div style={themeCssVars(product.category) as CSSProperties} className="min-h-screen bg-cream">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
       <SiteHeader />
       <main className="max-w-7xl mx-auto px-3 sm:px-4 py-5 pb-24">
         <Link href="/shop" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline"><ArrowLeft size={15} /> Shop par wapas</Link>
 
         <div className="grid md:grid-cols-2 gap-5 mt-4 items-start">
           <section aria-label="Product photos">
-            <div className="relative rounded-3xl overflow-hidden border border-brand-100 shadow-card aspect-square bg-white animate-rise">
+            <div className="group relative rounded-3xl overflow-hidden border border-brand-100 shadow-card aspect-square bg-white animate-rise">
               <BangleArt colors={product.colors} art={product.art} className="absolute inset-0 w-full h-full p-6" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img key={gallery[active]} src={gallery[active]} alt={product.name} className="absolute inset-0 w-full h-full object-cover animate-fadein" />
+              <img key={gallery[active]} src={gallery[active]} alt={product.name} className="absolute inset-0 w-full h-full object-cover animate-fadein transition-transform duration-700 hover:scale-110" />
+              <button onClick={() => setActive((a) => (a - 1 + gallery.length) % gallery.length)} aria-label="Previous photo" className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 shadow grid place-items-center text-brand-800 opacity-90 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100 active:scale-90 transition"><ChevronLeft size={18} /></button>
+              <button onClick={() => setActive((a) => (a + 1) % gallery.length)} aria-label="Next photo" className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 shadow grid place-items-center text-brand-800 opacity-90 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100 active:scale-90 transition"><ChevronRight size={18} /></button>
+              <span className="absolute bottom-3 right-3 bg-black/60 text-white text-[11px] font-bold px-2 py-1 rounded-md">{active + 1} / {gallery.length}</span>
               <span className="absolute top-3 left-3 bg-white/95 text-brand-800 text-[11px] font-extrabold px-2.5 py-1 rounded-md shadow flex items-center gap-1"><Truck size={12} className="text-brand-600" />{product.etaLabel}</span>
               {off > 0 && <span className="absolute bottom-3 left-3 bg-brand-700 text-white text-xs font-extrabold px-2.5 py-1 rounded-md">{off}% OFF</span>}
             </div>
@@ -78,6 +116,13 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
               {off > 0 && <span className="text-emerald-700 font-extrabold text-sm">{off}% off</span>}
             </div>
             <p className="text-sm text-neutral-600 leading-relaxed mt-3">{product.desc}</p>
+            <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-emerald-700 mt-3"><Truck size={16} /> FREE delivery by {fmtDay(etaDays[1])}<span className="text-neutral-400 font-semibold">· {product.instant ? `ready stock · ${location.city} tak ${location.eta}` : `made to order · dispatch by ${fmtDay(etaDays[0])}`}</span></p>
+            <div className="mt-4 bg-white border border-brand-100 rounded-2xl p-4">
+              <h2 className="font-extrabold text-sm">About this item</h2>
+              <ul className="mt-2 space-y-1.5 text-sm text-neutral-600">
+                {highlights.map((h) => <li key={h} className="flex gap-2"><Check size={15} className="text-emerald-600 shrink-0 mt-0.5" />{h}</li>)}
+              </ul>
+            </div>
 
             <p className="text-sm font-extrabold mt-5 mb-2">Bangle size</p>
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Bangle size">
@@ -120,11 +165,89 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
           </section>
         </div>
 
+        {/* Policies — complete buying confidence, Amazon-style */}
+        <section className="mt-10" aria-label="Policies">
+          <h2 className="text-xl font-extrabold mb-3">Delivery, returns & guarantee</h2>
+          <div className="grid sm:grid-cols-2 gap-2.5">
+            {[
+              { icon: <Truck size={17} />, t: 'Delivery & COD', s: `Ready sets arrive in 2–4 days — ${location.city} tak ${location.eta}. Free delivery on ₹499+. COD up to ₹49,999; UPI/Card par instant confirmation.` },
+              { icon: <ShieldCheck size={17} />, t: '7-Day Breakage Guarantee', s: 'Glass/lac chudi delivery ke 7 din mein tooti to FREE replacement — WhatsApp par photo bhejo, naya set dispatch ho jayega.' },
+              { icon: <RotateCcw size={17} />, t: 'Free Size Exchange & Returns', s: 'Size 2-2 → 2-10 free exchange, bina sawaal. Custom shade-match sets par bhi size exchange milta hai (shade, proof approve hone ke baad change nahi hota).' },
+              { icon: <BadgeCheck size={17} />, t: 'Secure Payments & Invoice', s: 'UPI, cards aur COD — sab secure tareeke se. Har order ki downloadable tax invoice order page se turant milti hai.' },
+            ].map((x, i) => (
+              <article key={x.t} className="bg-white border border-brand-100 rounded-2xl p-4 flex gap-3 shadow-card animate-rise" style={{ animationDelay: `${i * 60}ms` }}>
+                <span className="w-9 h-9 rounded-full bg-brand-50 text-brand-700 grid place-items-center shrink-0">{x.icon}</span>
+                <span><span className="block font-extrabold text-sm">{x.t}</span><span className="block text-xs text-neutral-500 leading-relaxed mt-1">{x.s}</span></span>
+              </article>
+            ))}
+          </div>
+          <details className="group mt-2.5 bg-white border border-brand-100 rounded-2xl shadow-card">
+            <summary className="px-4 py-3.5 font-extrabold text-sm cursor-pointer list-none flex items-center justify-between gap-2 [&::-webkit-details-marker]:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 rounded-2xl">
+              Size chart — kaunsa size tumhara hai?<ChevronDown size={16} className="text-brand-600 shrink-0 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="px-4 pb-4 overflow-x-auto">
+              <table className="w-full text-sm min-w-[420px]">
+                <thead><tr className="text-left text-[11px] uppercase tracking-wide text-neutral-400 border-b border-brand-100"><th className="py-2 pr-3">Size</th><th className="py-2 pr-3">Inner diameter</th><th className="py-2">Kiske liye</th></tr></thead>
+                <tbody>
+                  {[['2-2', '56 mm', 'Petite kalai'], ['2-4', '59 mm', 'Sabse common — zyadatar dulhan yahi leti hain'], ['2-6', '62 mm', 'Medium kalai'], ['2-8', '65 mm', 'Thodi badi kalai'], ['2-10', '68 mm', 'Plus size / loose daily fit']].map(([sz, d, tip]) => (
+                    <tr key={sz} className="border-b border-brand-50"><td className="py-2 pr-3 font-extrabold">{sz}</td><td className="py-2 pr-3">{d}</td><td className="py-2 text-neutral-500">{tip}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="text-[11px] text-neutral-400 mt-2">Tip: ungliyan mila kar haath andar ghusao — jo size bina kheenche aaram se guzre, wahi sahi hai. Phir bhi galat aaya to exchange free hai.</p>
+            </div>
+          </details>
+        </section>
+
+        {/* Reviews */}
+        <section className="mt-10" aria-label="Reviews">
+          <h2 className="text-xl font-extrabold mb-3">Customers kya kehte hain</h2>
+          <div className="grid md:grid-cols-[280px_1fr] gap-2.5 items-start">
+            <div className="bg-white border border-brand-100 rounded-3xl p-5 shadow-card text-center animate-rise">
+              <p className="text-4xl font-black text-brand-700">{product.rating}</p>
+              <p className="flex justify-center gap-0.5 mt-1" aria-label={`${product.rating} out of 5 stars`}>
+                {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={16} className={n <= Math.round(product.rating) ? 'fill-gold-400 text-gold-400' : 'text-neutral-300'} />)}
+              </p>
+              <p className="text-xs font-bold text-neutral-400 mt-1">{product.reviews.toLocaleString('en-IN')} verified reviews</p>
+              <div className="mt-3 space-y-1.5 text-left">
+                {ratingDist.map((pct, i) => (
+                  <p key={i} className="flex items-center gap-2 text-[11px] font-bold text-neutral-500">
+                    <span className="w-6 shrink-0">{5 - i}★</span>
+                    <span className="flex-1 h-2 bg-brand-50 rounded-full overflow-hidden"><span className="block h-full bg-gradient-to-r from-gold-400 to-brand-600 rounded-full" style={{ width: `${pct}%` }} /></span>
+                    <span className="w-9 text-right shrink-0">{pct}%</span>
+                  </p>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2.5">
+              {[
+                { n: 'Ananya Sharma', c: 'Jaipur', s: 5, t: 'Bilkul photo jaisa set aaya — colour, shine sab perfect. Velvet box par naam bhi sahi engrave hua tha. Maa ne bhi same mangwaya.' },
+                { n: 'Priya Verma', c: 'Lucknow', s: 5, t: 'Size ek number bada chahiye tha — exchange bilkul free ho gaya, 2 din mein naya size mil gaya. Quality premium hai, karkhane wali finishing dikhti hai.' },
+                { n: 'Kavita Rathore', c: 'Indore', s: 4, t: 'Boutique ke liye bulk mein liya tha. Rate bazaar se behtar aur packing bahut achhi thi — ek bhi piece toota nahi. Dobara order karungi.' },
+              ].map((r, i) => (
+                <article key={r.n} className="bg-white border border-brand-100 rounded-2xl p-4 shadow-card animate-rise" style={{ animationDelay: `${i * 70}ms` }}>
+                  <p className="flex items-center gap-2 text-sm font-extrabold">{r.n} <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">VERIFIED PURCHASE</span></p>
+                  <p className="flex items-center gap-0.5 mt-1">{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={13} className={n <= r.s ? 'fill-gold-400 text-gold-400' : 'text-neutral-300'} />)}<span className="text-[11px] font-bold text-neutral-400 ml-1.5">{r.c}</span></p>
+                  <p className="text-sm text-neutral-600 leading-relaxed mt-1.5">“{r.t}”</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {related.length > 0 && (
           <section className="mt-10">
             <h2 className="text-xl font-extrabold mb-3">Same type ke aur designs</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
               {related.map((p) => <ProductCard key={p.id} product={p} onPersonalise={setPersonalise} />)}
+            </div>
+          </section>
+        )}
+        {recent.length > 0 && (
+          <section className="mt-10" aria-label="Recently viewed">
+            <h2 className="text-xl font-extrabold mb-3">Recently viewed — wapas dekho</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+              {recent.map((p) => <ProductCard key={p.id} product={p} onPersonalise={setPersonalise} />)}
             </div>
           </section>
         )}

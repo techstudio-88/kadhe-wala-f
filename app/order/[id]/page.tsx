@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { use, useEffect, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Gift, MapPin, PackageSearch, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Download, Gift, MapPin, PackageSearch, RotateCcw } from 'lucide-react';
+import { downloadInvoice } from '@/lib/invoice';
 import SiteHeader from '@/components/SiteHeader';
 import OrderTimeline from '@/components/OrderTimeline';
 import QRCode from '@/components/QRCode';
@@ -61,6 +62,9 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               </div>
               <button onClick={() => { reorder(order); pushToast('Matching sets cart mein add ho gaye.'); }} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-700 text-white text-sm font-extrabold hover:bg-brand-800 active:scale-95 transition">
                 <RotateCcw size={15} /> Reorder matching sets
+              </button>
+              <button onClick={() => downloadInvoice(order)} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-brand-600 text-brand-700 text-sm font-extrabold hover:bg-brand-50 active:scale-95 transition">
+                <Download size={15} /> Invoice
               </button>
             </div>
 

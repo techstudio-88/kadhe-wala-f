@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSupabaseServer } from '@/lib/supabase';
-import { adminPinOk, pinError } from '@/lib/adminGuard';
+import { adminRole, denyUnless } from '@/lib/adminGuard';
+import { logAudit } from '@/lib/auditBook';
 
 export const dynamic = 'force-dynamic';
 const memory: any[] = ((globalThis as any).__khanakOrders ||= []);
@@ -9,7 +10,8 @@ const memory: any[] = ((globalThis as any).__khanakOrders ||= []);
 const STATUSES = ['CONFIRMED', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'] as const;
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!adminPinOk(req)) return pinError();
+  const deny = denyUnless(req, ['super', 'orders']);
+  if (deny) return deny;
   const { id } = await params;
   const supabase = getSupabaseServer();
   if (supabase) {
@@ -25,11 +27,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
 /** Status update + dispatch control. */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!adminPinOk(req)) return pinError();
+  const deny = denyUnless(req, ['super', 'orders']);
+  if (deny) return deny;
   const { id } = await params;
   const parsed = z.object({ status: z.enum(STATUSES), note: z.string().optional() }).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 422 });
   const { status, note } = parsed.data;
+  logAudit(adminRole(req) || 'super', 'Order status → ' + status, id, note || '');
 
   const supabase = getSupabaseServer();
   if (supabase) {

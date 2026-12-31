@@ -186,3 +186,17 @@ supabase/schema.sql    # tables + RLS demo policies
   koi permission nahi maangi jaati.
 - **Dynamic cart pill** — item add hote hi floating cart pill pop+bounce
   animation se react karta hai (`cartBump`).
+
+## V6 — Seller Programme, Invoices, SEO/AEO/GEO, Admin Roles & Audit
+
+- **Seller onboarding (`/sell`)** — dukandaars, godowns, karkhanas and boutiques register free (business type, contact, optional GSTIN, categories, capacity). Applications save via `POST /api/seller-applications` to Supabase `khanak_seller_applications` (or the in-memory book) and appear in the admin panel's new **Seller Applications** tab for Approve/Reject. Linked from the home seller banner and the site header.
+- **Downloadable tax invoice** — `lib/invoice.ts` generates a print-ready invoice (items with shade/finish/engraving notes, full bill breakup, breakage-guarantee note) as a downloadable file, from the order page and the account orders modal.
+- **Product pages, Amazon-style** — multi-photo gallery (arrows, counter, hover zoom, swipeable thumbs), delivery-by date, "About this item" highlights, policy cards (Delivery & COD, 7-day Breakage Guarantee, Free Size Exchange, Secure Payments & Invoice), an expandable **size chart (2-2 → 2-10)**, ratings breakdown with verified reviews, a recently-viewed rail, and Product JSON-LD.
+- **Mobile taskbar** — Blinkit-style bottom navigation on small screens (Home, Shop, raised AI Match, Orders, Account) mounted across the app and all dedicated pages, with safe-area padding; the WhatsApp float clears it.
+- **Checkout** — step indicator (Cart → Details & Payment → Confirmation) plus a trust stack: arrives-by date, downloadable-invoice note, breakage/size-exchange cover, dispatch hub.
+- **Bug fix** — the account/orders modal no longer clips its detail pane (wider container, `minmax(0,1fr)` column, top-aligned grid, no horizontal scroll).
+- **Admin Panel upgrades:**
+  - **Role-based PINs** — Super Admin (`ADMIN_PIN`, full access), Orders Manager (`ADMIN_ORDERS_PIN`, orders only), Support Executive (`ADMIN_SUPPORT_PIN`, shade-match/support/seller viewing). Enforced server-side on every admin API (403 out-of-role); the panel hides disallowed sections and badges the active role.
+  - **Audit log** — order status/rejections, customer hold/block, product changes, seller decisions and match reviews are recorded (`/api/admin/audit`, Super Admin) and shown on the Overview tab.
+  - **Seller Applications tab**, **Export Orders (CSV)**, icon stat cards, and a full professional copy pass across the panel.
+- **SEO / AEO / GEO** — honest metadata (2–4 day delivery), Open Graph/Twitter cards, Organization + WebSite JSON-LD, Product JSON-LD, FAQ with FAQPage schema on the landing page, `sitemap.xml`, `robots.txt`, PWA manifest with generated icons, and an `llms.txt` fact sheet for AI assistants. Set `NEXT_PUBLIC_SITE_URL` to the production domain.

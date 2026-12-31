@@ -8,7 +8,7 @@ export default function WhatsAppFloat({ text = 'Namaste Khanak! Mujhe bangles ke
   const href = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
   return (
     <a href={href} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"
-      className="group fixed right-3.5 bottom-24 sm:right-5 sm:bottom-24 z-40 flex items-center gap-2 bg-[#128C4B] hover:bg-[#0e7a3f] text-white rounded-full shadow-pop pl-3 pr-3.5 py-3 font-extrabold text-sm animate-rise active:scale-90 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
+      className="group fixed right-3.5 bottom-[6.75rem] sm:right-5 sm:bottom-6 z-40 flex items-center gap-2 bg-[#128C4B] hover:bg-[#0e7a3f] text-white rounded-full shadow-pop pl-3 pr-3.5 py-3 font-extrabold text-sm animate-rise active:scale-90 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
       <span className="relative">
         <MessageCircle size={22} />
         <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-gold-300 border-2 border-[#128C4B] animate-pulse" aria-hidden />
