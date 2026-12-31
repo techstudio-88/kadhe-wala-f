@@ -17,6 +17,7 @@ export default function ShopPage() {
   const lang = useStore((s) => s.lang);
   const pushToast = useStore((s) => s.pushToast);
   const productFlags = useStore((s) => s.productFlags); const hydrateProductFlags = useStore((s) => s.hydrateProductFlags);
+  const customProducts = useStore((s) => s.customProducts);
   const [category, setCategory] = useState(storeCategory);
   const [q, setQ] = useState('');
   const [personalise, setPersonalise] = useState<Product | null>(null);
@@ -32,12 +33,12 @@ export default function ShopPage() {
   useEffect(() => { fetch('/api/product-flags').then((r) => r.json()).then((d) => { if (d.flags) hydrateProductFlags(d.flags); }).catch(() => {}); }, []); // eslint-disable-line
 
   const filtered = useMemo(() => {
-    let list = applyProductFlags(PRODUCTS, productFlags);
+    let list = applyProductFlags([...PRODUCTS, ...customProducts], productFlags);
     if (category !== 'all') list = list.filter((p) => p.category === category);
     const needle = q.trim().toLowerCase();
     if (needle) list = list.filter((p) => `${p.name} ${p.pack} ${p.category} ${p.desc}`.toLowerCase().includes(needle));
     return list;
-  }, [category, q, productFlags]);
+  }, [category, q, productFlags, customProducts]);
 
   return (
     <div style={themeCssVars(category) as CSSProperties} className="min-h-screen bg-cream">
@@ -49,7 +50,7 @@ export default function ShopPage() {
         <div className="flex flex-col sm:flex-row gap-2 mt-4">
           <label className="flex items-center gap-2 bg-white border border-brand-100 rounded-xl px-3 flex-1 shadow-sm focus-within:ring-2 focus-within:ring-brand-600">
             <Search size={17} className="text-neutral-400 shrink-0" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(lang, 'searchPh')} aria-label="Search products" className="flex-1 min-w-0 py-2.5 text-sm outline-none placeholder:text-neutral-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(lang, 'searchPh')} aria-label="Search products" className="flex-1 min-w-0 py-2.5 text-base sm:text-sm outline-none placeholder:text-neutral-400" />
           </label>
         </div>
 

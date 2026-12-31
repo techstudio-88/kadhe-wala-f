@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 import { ArrowRight, BadgeCheck, Camera, Factory, Gift, Mail, MessageCircle, ShieldCheck, ShoppingCart, Sparkles, Timer, Truck } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import CategoryRail from '@/components/CategoryRail';
@@ -58,8 +60,14 @@ export default function Home() {
   const setCustomerStatus = useStore((s) => s.setCustomerStatus);
   const productFlags = useStore((s) => s.productFlags); const hydrateProductFlags = useStore((s) => s.hydrateProductFlags);
   const setAnnouncement = useStore((s) => s.setAnnouncement);
+  const splashSeen = useStore((s) => s.splashSeen); const setSplashSeen = useStore((s) => s.setSplashSeen);
+  const guestMode = useStore((s) => s.guestMode); const setGuestMode = useStore((s) => s.setGuestMode);
 
   const [boot, setBoot] = useState<'splash' | 'landing' | 'auth' | 'app'>('splash');
+  // Splash/landing/login run ONLY on the first visit. Once seen (persisted),
+  // home opens straight into the app — no logo animation or login replay.
+  const nextBoot = (): 'landing' | 'auth' | 'app' => (!landingSeen || !langChosen) ? 'landing' : (user || guestMode) ? 'app' : 'auth';
+  useIsomorphicLayoutEffect(() => { if (splashSeen) setBoot(nextBoot()); }, []); // eslint-disable-line
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [cartOpen, setCartOpen] = useState(false);
   const [shadeOpen, setShadeOpen] = useState(false);
@@ -168,13 +176,13 @@ export default function Home() {
     { id: 'velvet', eyebrow: 'Bridal Keepsake', title: 'Velvet box par naam engraving', sub: 'Bride ka naam + wedding date gold-foil mein — pehle spelling proof, phir packing. Shaadi ka perfect gift.', cta: 'Velvet boxes dekho', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'gift', image: '/images/velvet/02.jpg', onClick: () => { setCategory('velvet'); scrollGrid(); } },
   ];
 
-  if (boot === 'splash') return <Splash onDone={() => setBoot(!landingSeen || !langChosen ? 'landing' : user ? 'app' : 'auth')} />;
+  if (boot === 'splash') return <Splash onDone={() => { setSplashSeen(true); setBoot(nextBoot()); }} />;
 
   if (boot === 'landing') {
     return (
       <Landing
         onStart={() => { setLandingSeen(true); setLangChosen(true); setBoot(user ? 'app' : 'auth'); }}
-        onMatch={() => { setLandingSeen(true); setLangChosen(true); setBoot('app'); setTimeout(() => setShadeOpen(true), 350); }}
+        onMatch={() => { setLandingSeen(true); setLangChosen(true); setGuestMode(true); setBoot('app'); setTimeout(() => setShadeOpen(true), 350); }}
       />
     );
   }
@@ -184,8 +192,8 @@ export default function Home() {
       <>
         <AuthScreen lang={lang} setLang={setLang}
           onAuthed={(u) => { setUser(u); setBoot('app'); setToast(`Welcome, ${u.name.split(' ')[0]}! 🎉`); }}
-          onGuest={() => setBoot('app')}
-          onOpenShade={() => { setBoot('app'); setTimeout(() => setShadeOpen(true), 350); }} />
+          onGuest={() => { setGuestMode(true); setBoot('app'); }}
+          onOpenShade={() => { setGuestMode(true); setBoot('app'); setTimeout(() => setShadeOpen(true), 350); }} />
         <ShadeMatchModal open={shadeOpen} onClose={() => setShadeOpen(false)} onAdded={() => { setToast('Your shade-matched set is in the cart.'); setBoot('app'); setCartOpen(true); }} />
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} onPlaced={openTracker} />
         <ToastViewport />
@@ -337,7 +345,7 @@ export default function Home() {
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} onPlaced={openTracker} />
       <ShadeMatchModal open={shadeOpen} onClose={() => setShadeOpen(false)} onAdded={() => { setToast('Your shade-matched set is in the cart — bespoke making starts after checkout.'); setCartOpen(true); }} />
       <PersonalizeModal product={personalise} onClose={() => setPersonalise(null)} onAdded={() => { setToast('Personalised velvet box added to your cart.'); setCartOpen(true); }} />
-      <OrderModal open={accountOpen} onClose={() => setAccountOpen(false)} initialOrderId={trackOrderId} onCartOpen={() => setCartOpen(true)} onLogout={() => { setBoot('auth'); }} />
+      <OrderModal open={accountOpen} onClose={() => setAccountOpen(false)} initialOrderId={trackOrderId} onCartOpen={() => setCartOpen(true)} onLogout={() => { setGuestMode(false); setBoot('auth'); }} />
       <WhatsAppFloat />
       <MobileTabBar onAccount={() => setAccountOpen(true)} />
       <ToastViewport />

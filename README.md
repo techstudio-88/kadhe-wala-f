@@ -211,3 +211,11 @@ supabase/schema.sql    # tables + RLS demo policies
 - **Admin — Announcement bar** (Super Admin): publish a store-wide marquee message from Overview (`/api/admin/announcement`); blank = default messages.
 - **Admin — CSV exports**: customers and products spreadsheets alongside the existing orders export.
 - **/sell upgrades**: category browse cards (live demand per category → `/shop?cat=…`), weekly-payout / pickup / quality-proof cards, and the shared footer.
+
+## V8 — First-visit-only flow, white login, landing redesign, mobile product page, admin item listing
+
+- **Splash/landing/login only once**: `splashSeen` + `guestMode` are persisted. After the first visit (login or guest or shade-match entry), opening home — or tapping the logo — goes straight to the storefront. Logo animation and login never replay; only an explicit logout brings login back.
+- **White login screen**: the sliding offer carousel and dark gradient were removed from `AuthScreen`. Clean white layout: brand panel with trust points on the left, white form card on the right (tabs, Google, guest path unchanged).
+- **Landing redesigned**: bright cream design with sticky top bar (language pills + Start), big headline, real-photo hero collage with price cards, live rating stats derived from the catalogue, category grid, why-Khanak cards, offer cards, 3-step how-it-works, testimonials, FAQ (JSON-LD kept) and a two-button sticky CTA bar.
+- **Product page is truly mobile**: gallery + details stack in one column until `lg` (was `md`, which looked like a squeezed PC layout in wide preview panes). Added a mobile sticky buy bar (price + Add to cart) above the bottom taskbar; desktop keeps the buy box. Search inputs use 16px on mobile to stop iOS auto-zoom.
+- **Admin item listing (complete)**: Products tab now has a "Naya Item List Karo" form — name, category, pack, price, MRP, stock, badge, description, photo picker (category gallery thumbnails or custom URL), ready-stock / made-to-order toggle, personalization toggle. New items go live instantly via `/api/admin/listings` (Super Admin, audited, Supabase mirror best-effort) and merge into `/api/products`, home grid, shop, search and product pages. Listed items can be removed from the same tab.

@@ -15,18 +15,32 @@ import { discountPct, inr } from '@/lib/format';
 
 export default function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
-  const product = PRODUCTS.find((p) => p.id === slug) || PRODUCTS[0];
+  const customProducts = useStore((s) => s.customProducts);
+  const setCustomProducts = useStore((s) => s.setCustomProducts);
+  const [fetchedProduct, setFetchedProduct] = useState<Product | null>(null);
+  const baseProduct = PRODUCTS.find((p) => p.id === slug) || customProducts.find((p) => p.id === slug) || fetchedProduct || PRODUCTS[0];
   const addItem = useStore((s) => s.addItem);
   const defaultSize = useStore((s) => s.defaultSize);
   const pushToast = useStore((s) => s.pushToast);
   const productFlags = useStore((s) => s.productFlags);
+  const productFlag = productFlags[baseProduct.id];
+  const product: Product = productFlag ? { ...baseProduct, price: productFlag.price ?? baseProduct.price, stock: productFlag.stock ?? baseProduct.stock } : baseProduct;
+  useEffect(() => {
+    if (!PRODUCTS.some((p) => p.id === slug)) {
+      fetch('/api/products').then((r) => r.json()).then((d) => {
+        const all: Product[] = Array.isArray(d.products) ? d.products : [];
+        const found = all.find((p) => p.id === slug);
+        if (found) { setFetchedProduct(found); setCustomProducts(all.filter((p) => p.id.startsWith('x'))); }
+      }).catch(() => {});
+    }
+  }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
   const location = useStore((s) => s.location);
   const [recent, setRecent] = useState<Product[]>([]);
   useEffect(() => {
     try {
       const raw: unknown = JSON.parse(sessionStorage.getItem('khanak-recent') || '[]');
       const ids: string[] = (Array.isArray(raw) ? raw : []).filter((x: any) => typeof x === 'string' && x !== product.id);
-      setRecent(PRODUCTS.filter((p) => ids.includes(p.id)).slice(0, 5));
+      setRecent([...PRODUCTS, ...customProducts].filter((p) => ids.includes(p.id)).slice(0, 5));
       sessionStorage.setItem('khanak-recent', JSON.stringify([product.id, ...ids].slice(0, 8)));
     } catch { /* private mode — recently viewed is best-effort */ }
   }, [product.id]);
@@ -39,7 +53,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
   const [personalise, setPersonalise] = useState<Product | null>(null);
 
   const inactive = productFlags[product.id]?.active === false;
-  const related = applyProductFlags(PRODUCTS, productFlags).filter((p) => p.category === product.category && p.id !== product.id).slice(0, 5);
+  const related = applyProductFlags([...PRODUCTS, ...customProducts], productFlags).filter((p) => p.category === product.category && p.id !== product.id).slice(0, 5);
   const off = discountPct(product.price, product.mrp);
   const isGlassLike = ['glass', 'bridal', 'festive'].includes(product.category);
   const etaDays: [number, number] = product.instant ? [2, 3] : [4, 6];
@@ -78,10 +92,10 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
     <div style={themeCssVars(product.category) as CSSProperties} className="min-h-screen bg-cream">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
       <SiteHeader />
-      <main className="max-w-7xl mx-auto px-3 sm:px-4 py-5 pb-24">
+      <main className="max-w-7xl mx-auto px-3 sm:px-4 py-5 pb-36 lg:pb-10">
         <Link href="/shop" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline"><ArrowLeft size={15} /> Shop par wapas</Link>
 
-        <div className="grid md:grid-cols-2 gap-5 mt-4 items-start">
+        <div className="grid lg:grid-cols-2 gap-5 mt-4 items-start">
           <section aria-label="Product photos">
             <div className="group relative rounded-3xl overflow-hidden border border-brand-100 shadow-card aspect-square bg-white animate-rise">
               <BangleArt colors={product.colors} art={product.art} className="absolute inset-0 w-full h-full p-6" />
@@ -202,7 +216,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
         {/* Reviews */}
         <section className="mt-10" aria-label="Reviews">
           <h2 className="text-xl font-extrabold mb-3">Customers kya kehte hain</h2>
-          <div className="grid md:grid-cols-[280px_1fr] gap-2.5 items-start">
+          <div className="grid lg:grid-cols-[280px_1fr] gap-2.5 items-start">
             <div className="bg-white border border-brand-100 rounded-3xl p-5 shadow-card text-center animate-rise">
               <p className="text-4xl font-black text-brand-700">{product.rating}</p>
               <p className="flex justify-center gap-0.5 mt-1" aria-label={`${product.rating} out of 5 stars`}>
@@ -252,6 +266,19 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
           </section>
         )}
       </main>
+      {/* Mobile sticky buy bar — sits above the bottom taskbar */}
+      <div className="fixed inset-x-0 bottom-16 lg:hidden z-40 bg-white/95 backdrop-blur border-t border-brand-100 shadow-pop" aria-label="Buy this item">
+        <div className="px-3 pt-2.5 flex items-center gap-2.5" style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}>
+          <span className="shrink-0">
+            <span className="block font-black leading-none">{inr(product.price)}</span>
+            <s className="block text-[11px] text-neutral-400 leading-tight">{inr(product.mrp)}</s>
+          </span>
+          <button onClick={add} disabled={inactive} className={`flex-1 py-3 rounded-xl font-extrabold text-sm text-white shadow-card flex items-center justify-center gap-1.5 active:scale-[.98] transition ${added ? 'bg-emerald-600' : 'bg-gradient-to-r from-brand-700 to-brand-600 disabled:opacity-50'}`}>
+            {added ? <><Check size={16} /> Added to cart</> : <><ShoppingCart size={16} /> Add to cart · {inr(product.price * qty)}</>}
+          </button>
+        </div>
+      </div>
+
       <PersonalizeModal product={personalise} onClose={() => setPersonalise(null)} onAdded={() => pushToast('Personalised velvet box cart mein add ho gaya 🎁')} />
       <WhatsAppFloat text={`Namaste Khanak! Mujhe "${product.name}" ke baare mein kuch poochna hai.`} />
       <ToastViewport />
