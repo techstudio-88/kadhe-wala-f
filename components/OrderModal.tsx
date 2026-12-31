@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Bike, Check, Clock3, Heart, MapPin, PackageCheck, Phone, Plus, RotateCcw, Trash2, User, X } from 'lucide-react';
+import { Bike, Check, Clock3, Globe, Heart, LogOut, MapPin, PackageCheck, Phone, Plus, RotateCcw, Trash2, User, X } from 'lucide-react';
+import { LANGS, t } from '@/lib/i18n';
 import { SIZES, type BangleSize } from '@/data/catalog';
 import { TRACKING_STEPS, trackingStep, useStore, type Order } from '@/store/cartStore';
 import { inr } from '@/lib/format';
@@ -35,12 +36,14 @@ function Timeline({ order, now }: { order: Order; now: number }) {
   );
 }
 
-export default function OrderModal({ open, onClose, initialOrderId, onCartOpen }: { open: boolean; onClose: () => void; initialOrderId?: string | null; onCartOpen: () => void }) {
+export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, onLogout }: { open: boolean; onClose: () => void; initialOrderId?: string | null; onCartOpen: () => void; onLogout?: () => void }) {
   const orders = useStore((s) => s.orders); const reorder = useStore((s) => s.reorder);
   const profile = useStore((s) => s.profile); const setProfile = useStore((s) => s.setProfile);
   const defaultSize = useStore((s) => s.defaultSize); const setDefaultSize = useStore((s) => s.setDefaultSize);
   const addresses = useStore((s) => s.addresses); const addAddress = useStore((s) => s.addAddress); const removeAddress = useStore((s) => s.removeAddress);
   const wishlist = useStore((s) => s.wishlist);
+  const lang = useStore((s) => s.lang); const setLang = useStore((s) => s.setLang);
+  const user = useStore((s) => s.user); const setUser = useStore((s) => s.setUser);
   const [tab, setTab] = useState<'orders' | 'account'>('orders');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -189,6 +192,25 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen }
                 </div>
                 {addrErr && <p className="text-xs font-bold text-red-600 mt-1.5" role="alert">{addrErr}</p>}
                 <button onClick={saveAddr} className="mt-2.5 px-4 py-2.5 rounded-xl bg-brand-700 text-white text-sm font-bold hover:bg-brand-800 inline-flex items-center gap-1.5"><Plus size={15} /> Add address</button>
+              </section>
+
+              <section className="bg-white border border-brand-100 rounded-2xl p-4">
+                <h3 className="font-extrabold text-sm flex items-center gap-1.5"><Globe size={15} className="text-brand-600" /> {t(lang, 'language')}</h3>
+                <p className="text-xs text-neutral-500 mt-0.5">पूरी app अपनी भाषा में चलाओ — 11 Indian languages supported.</p>
+                <div className="flex flex-wrap gap-1.5 mt-2.5">
+                  {LANGS.map((l) => (
+                    <button key={l.id} onClick={() => setLang(l.id)} aria-pressed={lang === l.id}
+                      className={`px-3 py-1.5 rounded-full border-2 text-xs font-extrabold ${lang === l.id ? 'bg-brand-700 text-white border-brand-700' : 'border-neutral-200 hover:border-brand-300 bg-white'}`}>{l.native}</button>
+                  ))}
+                </div>
+                {user && (
+                  <div className="mt-4 pt-3 border-t flex items-center gap-3">
+                    <span className="flex-1 text-sm min-w-0"><b className="block truncate">{user.name}</b><span className="text-xs text-neutral-400 truncate block">{user.email}</span></span>
+                    <button onClick={() => { setUser(null); onClose(); onLogout?.(); }} className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-100 text-red-700 text-sm font-extrabold hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
+                      <LogOut size={15} /> {t(lang, 'logout')}
+                    </button>
+                  </div>
+                )}
               </section>
 
               <section className="bg-white border border-brand-100 rounded-2xl p-4">

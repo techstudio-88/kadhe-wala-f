@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { ArrowRight, BadgeCheck, Camera, Factory, Gift, ShieldCheck, ShoppingCart, Sparkles, Timer, Truck } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import CategoryRail from '@/components/CategoryRail';
@@ -9,9 +9,33 @@ import ShadeMatchModal from '@/components/ShadeMatchModal';
 import PersonalizeModal from '@/components/PersonalizeModal';
 import OrderModal from '@/components/OrderModal';
 import BoutiquePanel from '@/components/BoutiquePanel';
+import Splash from '@/components/Splash';
+import AuthScreen from '@/components/AuthScreen';
+import OfferCarousel, { type OfferSlide } from '@/components/OfferCarousel';
+import Reveal from '@/components/Reveal';
 import { PRODUCTS, type Product } from '@/data/catalog';
 import { cartTotals, useStore, type Order } from '@/store/cartStore';
+import { themeCssVars } from '@/lib/themes';
+import { t } from '@/lib/i18n';
 import { inr } from '@/lib/format';
+
+function SkeletonGrid() {
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 sm:gap-3.5" aria-label="Loading products" aria-busy="true">
+      {Array.from({ length: 10 }).map((_, i) => (
+        <div key={i} className="bg-white rounded-2xl border border-brand-100 overflow-hidden">
+          <div className="skeleton aspect-square" />
+          <div className="p-3 space-y-2">
+            <div className="skeleton h-3 rounded w-2/3" />
+            <div className="skeleton h-3 rounded w-full" />
+            <div className="skeleton h-3 rounded w-1/2" />
+            <div className="flex justify-between items-center pt-1"><div className="skeleton h-4 w-12 rounded" /><div className="skeleton h-8 w-16 rounded-lg" /></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Home() {
   const category = useStore((s) => s.category); const setCategory = useStore((s) => s.setCategory);
@@ -19,7 +43,11 @@ export default function Home() {
   const mode = useStore((s) => s.mode); const setMode = useStore((s) => s.setMode);
   const items = useStore((s) => s.items); const promoCode = useStore((s) => s.promoCode);
   const location = useStore((s) => s.location);
+  const lang = useStore((s) => s.lang); const setLang = useStore((s) => s.setLang);
+  const user = useStore((s) => s.user); const setUser = useStore((s) => s.setUser);
+  const applyPromo = useStore((s) => s.applyPromo);
 
+  const [boot, setBoot] = useState<'splash' | 'auth' | 'app'>('splash');
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [cartOpen, setCartOpen] = useState(false);
   const [shadeOpen, setShadeOpen] = useState(false);
@@ -27,6 +55,7 @@ export default function Home() {
   const [trackOrderId, setTrackOrderId] = useState<string | null>(null);
   const [personalise, setPersonalise] = useState<Product | null>(null);
   const [toast, setToast] = useState('');
+  const [gridLoading, setGridLoading] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -39,9 +68,16 @@ export default function Home() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(''), 3200);
-    return () => clearTimeout(t);
+    const tm = setTimeout(() => setToast(''), 3200);
+    return () => clearTimeout(tm);
   }, [toast]);
+
+  // Blinkit-style shimmer while the grid "fetches" on category/mode switch.
+  useEffect(() => {
+    setGridLoading(true);
+    const tm = setTimeout(() => setGridLoading(false), 500);
+    return () => clearTimeout(tm);
+  }, [category, mode]);
 
   const filtered = useMemo(() => {
     let list = products;
@@ -53,29 +89,53 @@ export default function Home() {
   }, [products, category, query, mode]);
 
   const totals = cartTotals(items, promoCode);
+  const themeVars = themeCssVars(mode === 'boutique' ? 'all' : category) as CSSProperties;
   const openTracker = (o: Order) => { setTrackOrderId(o.id); setAccountOpen(true); };
   const scrollGrid = () => document.getElementById('grid')?.scrollIntoView({ behavior: 'smooth' });
 
   const banners = [
     {
-      eyebrow: 'Custom · 24–48H', title: 'Lehenga Shade Match', sub: 'Upload your outfit photo. Exact-shade kade, kangan & chudi from the karkhana.',
-      cta: 'Match my lehenga', icon: <Camera size={20} />, cls: 'from-brand-900 via-brand-700 to-brand-500',
+      eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'),
+      cta: t(lang, 'hero1c'), icon: <Camera size={20} />, cls: 'from-brand-900 via-brand-700 to-brand-500',
       onClick: () => setShadeOpen(true),
     },
     {
-      eyebrow: 'Firozabad Karkhana Direct', title: 'Bhatti-to-Hub in Hours', sub: 'Glass chudi & kada packed at the source — no middlemen, honest MRP strike-offs.',
-      cta: 'Shop instant sets', icon: <Factory size={20} />, cls: 'from-emerald-950 via-emerald-800 to-emerald-600',
+      eyebrow: 'Firozabad Karkhana Direct', title: t(lang, 'hero2t'), sub: t(lang, 'hero2s'),
+      cta: t(lang, 'hero2c'), icon: <Factory size={20} />, cls: 'from-emerald-950 via-emerald-800 to-emerald-600',
       onClick: () => { setMode('instant'); setCategory('glass'); scrollGrid(); },
     },
     {
-      eyebrow: 'Bridal Keepsake', title: 'Velvet Box + Engraving', sub: 'Bride name & wedding date in gold foil on a luxury velvet box. From ₹299.',
-      cta: 'Personalise a box', icon: <Gift size={20} />, cls: 'from-gold-700 via-gold-600 to-gold-400 text-brand-950',
+      eyebrow: 'Bridal Keepsake', title: t(lang, 'hero3t'), sub: t(lang, 'hero3s'),
+      cta: t(lang, 'hero3c'), icon: <Gift size={20} />, cls: 'from-gold-700 via-gold-600 to-gold-400 text-brand-950',
       onClick: () => { setMode('instant'); setCategory('velvet'); scrollGrid(); },
     },
   ];
 
+  const offerSlides: OfferSlide[] = [
+    { id: 'promo-bride', eyebrow: 'Promo · Tap to apply', title: 'BRIDE10 — 10% OFF', sub: 'Bridal orders over ₹999 par flat 10% off (max ₹250). Cart mein auto-apply ho jayega.', cta: 'Apply BRIDE10', cls: 'from-brand-900 via-brand-700 to-brand-500', icon: 'percent', onClick: () => setToast(applyPromo('BRIDE10')) },
+    { id: 'promo-first', eyebrow: 'New here?', title: 'FIRST50 — ₹50 OFF', sub: 'Pehle order par ₹50 off, ₹499+ ke orders par. Kada pair se shuruaat karo.', cta: 'Apply FIRST50', cls: 'from-emerald-950 via-emerald-800 to-emerald-600', icon: 'percent', onClick: () => setToast(applyPromo('FIRST50')) },
+    { id: 'shade', eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'), cta: t(lang, 'hero1c'), cls: 'from-fuchsia-950 via-fuchsia-800 to-fuchsia-600', icon: 'camera', onClick: () => setShadeOpen(true) },
+    { id: 'boutique', eyebrow: 'Boutique B2B', title: 'Karkhana Sample Packs', sub: '₹999 se shuruaat — 12 styles test karo, phir bulk lot lo. GST invoice included.', cta: 'Boutique mode kholo', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'factory', onClick: () => { setMode('boutique'); document.getElementById('boutique')?.scrollIntoView({ behavior: 'smooth' }); } },
+  ];
+
+  if (boot === 'splash') return <Splash onDone={() => setBoot(user ? 'app' : 'auth')} />;
+
+  if (boot === 'auth') {
+    return (
+      <>
+        <AuthScreen lang={lang} setLang={setLang}
+          onAuthed={(u) => { setUser(u); setBoot('app'); setToast(`Welcome, ${u.name.split(' ')[0]}! 🎉`); }}
+          onGuest={() => setBoot('app')}
+          onOpenShade={() => { setBoot('app'); setTimeout(() => setShadeOpen(true), 350); }} />
+        <ShadeMatchModal open={shadeOpen} onClose={() => setShadeOpen(false)} onAdded={() => { setToast('Your shade-matched set is in the cart.'); setBoot('app'); setCartOpen(true); }} />
+        <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} onPlaced={openTracker} />
+        {toast && <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] bg-brand-950 text-white text-sm font-bold px-4 py-3 rounded-2xl shadow-pop animate-rise">{toast}</div>}
+      </>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div style={themeVars} className="min-h-screen flex flex-col bg-cream">
       <Navbar onOpenCart={() => setCartOpen(true)} onOpenAccount={() => { setTrackOrderId(null); setAccountOpen(true); }} onOpenShade={() => setShadeOpen(true)} />
       <CategoryRail onOpenShade={() => setShadeOpen(true)} />
 
@@ -83,46 +143,55 @@ export default function Home() {
         {/* Mode switch */}
         <div className="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar" role="tablist" aria-label="Shopping mode">
           {([
-            { id: 'instant', label: '⚡ Instant · 15 mins', desc: 'Hub-ready sets' },
-            { id: 'custom', label: '🎨 Lehenga-Match Custom', desc: 'Made to your shade' },
-            { id: 'boutique', label: '🏭 Boutique B2B', desc: 'Samples & karkhana lots' },
+            { id: 'instant', label: t(lang, 'modeInstant'), desc: 'Hub-ready sets' },
+            { id: 'custom', label: t(lang, 'modeCustom'), desc: 'Made to your shade' },
+            { id: 'boutique', label: t(lang, 'modeBoutique'), desc: 'Samples & karkhana lots' },
           ] as const).map((m) => (
             <button key={m.id} role="tab" aria-selected={mode === m.id} onClick={() => { setMode(m.id); if (m.id === 'boutique') document.getElementById('boutique')?.scrollIntoView({ behavior: 'smooth' }); else scrollGrid(); }}
-              className={`shrink-0 px-3.5 py-2 rounded-full border-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${mode === m.id ? 'bg-brand-700 text-white border-brand-700 shadow-card' : 'bg-white border-brand-100 text-neutral-700 hover:border-brand-300'}`}>
+              className={`shrink-0 px-3.5 py-2 rounded-full border-2 text-left transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${mode === m.id ? 'bg-brand-700 text-white border-brand-700 shadow-card scale-[1.03]' : 'bg-white border-brand-100 text-neutral-700 hover:border-brand-300 hover:scale-[1.02]'}`}>
               <span className="block text-[13px] font-extrabold leading-tight">{m.label}</span>
               <span className={`block text-[10px] ${mode === m.id ? 'text-brand-200' : 'text-neutral-400'}`}>{m.desc}</span>
             </button>
           ))}
-          <span className="ml-auto hidden md:flex items-center gap-1.5 text-xs font-semibold text-neutral-500 shrink-0"><Timer size={14} className="text-brand-600" /> Delivering to {location.city} {location.pincode} in {location.eta}</span>
+          <span className="ml-auto hidden md:flex items-center gap-1.5 text-xs font-semibold text-neutral-500 shrink-0"><Timer size={14} className="text-brand-600" /> {location.city} {location.pincode} · {location.eta}</span>
+        </div>
+
+        {/* Blinkit/Flipkart-Mint style: auto-sliding offers right under search */}
+        <div className="mt-3 animate-rise" key={lang}>
+          <OfferCarousel slides={offerSlides} lang={lang} />
         </div>
 
         {/* Hero banners */}
-        <section className="grid md:grid-cols-3 gap-2.5 sm:gap-3.5 mt-3" aria-label="Offers">
-          {banners.map((b) => (
-            <button key={b.title} onClick={b.onClick} className={`relative overflow-hidden rounded-3xl p-4 sm:p-5 text-left bg-gradient-to-br ${b.cls} text-white shadow-card hover:shadow-pop hover:-translate-y-0.5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600`}>
-              <span className="w-10 h-10 rounded-2xl bg-white/15 grid place-items-center mb-2.5">{b.icon}</span>
-              <span className="block text-[10px] font-extrabold tracking-[.16em] uppercase opacity-80">{b.eyebrow}</span>
-              <span className="block text-lg sm:text-xl font-black leading-tight mt-0.5">{b.title}</span>
-              <span className="block text-xs opacity-85 mt-1 leading-relaxed">{b.sub}</span>
-              <span className="inline-flex items-center gap-1 mt-3 text-xs font-extrabold bg-white text-brand-900 rounded-full px-3 py-1.5">{b.cta} <ArrowRight size={13} /></span>
-            </button>
-          ))}
-        </section>
+        <Reveal className="mt-3">
+          <section className="grid md:grid-cols-3 gap-2.5 sm:gap-3.5" aria-label="Offers">
+            {banners.map((b, i) => (
+              <button key={b.title} onClick={b.onClick} style={{ transitionDelay: `${i * 60}ms` }} className={`relative overflow-hidden rounded-3xl p-4 sm:p-5 text-left bg-gradient-to-br ${b.cls} text-white shadow-card hover:shadow-pop hover:-translate-y-1 hover:scale-[1.02] transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600`}>
+                <span className="w-10 h-10 rounded-2xl bg-white/15 grid place-items-center mb-2.5 animate-floaty" style={{ animationDelay: `${i * 400}ms` }}>{b.icon}</span>
+                <span className="block text-[10px] font-extrabold tracking-[.16em] uppercase opacity-80">{b.eyebrow}</span>
+                <span className="block text-lg sm:text-xl font-black leading-tight mt-0.5">{b.title}</span>
+                <span className="block text-xs opacity-85 mt-1 leading-relaxed">{b.sub}</span>
+                <span className="inline-flex items-center gap-1 mt-3 text-xs font-extrabold bg-white text-brand-900 rounded-full px-3 py-1.5">{b.cta} <ArrowRight size={13} /></span>
+              </button>
+            ))}
+          </section>
+        </Reveal>
 
         {/* Trust strip */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3" aria-label="Store promises">
-          {[
-            { icon: <Truck size={17} />, t: '15-min hub delivery', s: `In ${location.city} & nearby` },
-            { icon: <Sparkles size={17} />, t: 'Photo shade-match', s: '24–48H karkhana made' },
-            { icon: <BadgeCheck size={17} />, t: 'Free size exchange', s: '2-2 to 2-10, no questions' },
-            { icon: <ShieldCheck size={17} />, t: 'UPI · Card · COD', s: 'GST invoice on request' },
-          ].map((x) => (
-            <div key={x.t} className="bg-white border border-brand-100 rounded-2xl px-3 py-2.5 flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-full bg-brand-50 text-brand-700 grid place-items-center shrink-0">{x.icon}</span>
-              <span><span className="block text-xs font-extrabold leading-tight">{x.t}</span><span className="block text-[11px] text-neutral-400">{x.s}</span></span>
-            </div>
-          ))}
-        </section>
+        <Reveal delay={80}>
+          <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3" aria-label="Store promises">
+            {[
+              { icon: <Truck size={17} />, t: t(lang, 'modeInstant'), s: `In ${location.city} & nearby` },
+              { icon: <Sparkles size={17} />, t: 'Photo shade-match', s: '24–48H karkhana made' },
+              { icon: <BadgeCheck size={17} />, t: 'Free size exchange', s: '2-2 to 2-10, no questions' },
+              { icon: <ShieldCheck size={17} />, t: 'UPI · Card · COD', s: 'GST invoice on request' },
+            ].map((x) => (
+              <div key={x.t} className="bg-white border border-brand-100 rounded-2xl px-3 py-2.5 flex items-center gap-2.5 hover:shadow-card hover:-translate-y-0.5 transition-all duration-300">
+                <span className="w-9 h-9 rounded-full bg-brand-50 text-brand-700 grid place-items-center shrink-0">{x.icon}</span>
+                <span><span className="block text-xs font-extrabold leading-tight">{x.t}</span><span className="block text-[11px] text-neutral-400">{x.s}</span></span>
+              </div>
+            ))}
+          </section>
+        </Reveal>
 
         {mode === 'boutique' ? (
           <div id="boutique" className="mt-6 scroll-mt-40">
@@ -131,11 +200,17 @@ export default function Home() {
               <ProductGrid title="B2B-ready bestsellers" subtitle="The same sets boutiques reorder by the tray — instant stock also available." products={products.filter((p) => p.instant).slice(0, 10)} onPersonalise={setPersonalise} onClear={() => { setMode('instant'); setCategory('all'); setQuery(''); }} />
             </div>
           </div>
+        ) : gridLoading && !query ? (
+          <div className="mt-6" aria-busy="true">
+            <div className="skeleton h-7 w-56 rounded-lg mb-1.5" />
+            <div className="skeleton h-4 w-80 max-w-full rounded mb-3" />
+            <SkeletonGrid />
+          </div>
         ) : (
-          <div className="mt-6 space-y-10">
+          <div className="mt-6 space-y-10" key={`${category}-${mode}-${lang}`}>
             <ProductGrid
-              title={query ? `Results for “${query}”` : mode === 'custom' ? 'Lehenga-match & custom-made' : category === 'all' ? 'Bestselling this week' : `${category[0].toUpperCase()}${category.slice(1)} sets`}
-              subtitle={mode === 'custom' ? 'Made to your outfit shade at the karkhana in 24–48 hrs, with free size exchange.' : `Delivered in ${location.eta} from ${location.hub} · Free delivery over ₹499`}
+              title={query ? `Results for “${query}”` : mode === 'custom' ? 'Lehenga-match & custom-made' : category === 'all' ? t(lang, 'bestselling') : `${category[0].toUpperCase()}${category.slice(1)} sets`}
+              subtitle={mode === 'custom' ? 'Made to your outfit shade at the karkhana in 24–48 hrs, with free size exchange.' : `${t(lang, 'deliverIn')} ${location.eta} · ${location.hub}`}
               products={filtered}
               onPersonalise={setPersonalise}
               onClear={() => { setMode('instant'); setCategory('all'); setQuery(''); }}
@@ -143,25 +218,27 @@ export default function Home() {
             />
             {mode === 'instant' && !query && category === 'all' && (
               <>
-                <ProductGrid title="Bridal & festive ready" subtitle="Karwa Chauth, Teej and wedding-day sets with the velvet-box option."
-                  products={products.filter((p) => ['bridal', 'festive'].includes(p.category)).slice(0, 10)} onPersonalise={setPersonalise} onClear={() => { setCategory('all'); }} />
-                <ProductGrid title="Karkhana custom makes" subtitle="Engraved kade, polki kangan and shade-matched sets — crafted after your confirmation."
-                  products={products.filter((p) => !p.instant)} onPersonalise={setPersonalise} onClear={() => { setCategory('all'); }} />
+                <Reveal><ProductGrid title="Bridal & festive ready" subtitle="Karwa Chauth, Teej and wedding-day sets with the velvet-box option."
+                  products={products.filter((p) => ['bridal', 'festive'].includes(p.category)).slice(0, 10)} onPersonalise={setPersonalise} onClear={() => { setCategory('all'); }} /></Reveal>
+                <Reveal><ProductGrid title="Karkhana custom makes" subtitle="Engraved kade, polki kangan and shade-matched sets — crafted after your confirmation."
+                  products={products.filter((p) => !p.instant)} onPersonalise={setPersonalise} onClear={() => { setCategory('all'); }} /></Reveal>
               </>
             )}
           </div>
         )}
 
         {/* Karkhana story strip */}
-        <section className="mt-10 bg-white border border-brand-100 rounded-3xl p-5 sm:p-6 grid sm:grid-cols-3 gap-4">
-          {[
-            { t: '1 · Pick from hub stock', s: 'Instant sets leave your city hub in minutes — the Blinkit way, for bangles.' },
-            { t: '2 · Or match your lehenga', s: 'Send one photo. We pull your shade and craft the set in Firozabad in 24–48H.' },
-            { t: '3 · Box it like a trousseau', s: 'Add the engraved velvet box with bride name & wedding date before dispatch.' },
-          ].map((x) => (
-            <div key={x.t}><p className="font-extrabold text-sm text-brand-800">{x.t}</p><p className="text-sm text-neutral-500 mt-1 leading-relaxed">{x.s}</p></div>
-          ))}
-        </section>
+        <Reveal className="mt-10">
+          <section className="bg-white border border-brand-100 rounded-3xl p-5 sm:p-6 grid sm:grid-cols-3 gap-4">
+            {[
+              { t: '1 · Pick from hub stock', s: 'Instant sets leave your city hub in minutes — the Blinkit way, for bangles.' },
+              { t: '2 · Or match your lehenga', s: 'Send one photo. We pull your shade and craft the set in Firozabad in 24–48H.' },
+              { t: '3 · Box it like a trousseau', s: 'Add the engraved velvet box with bride name & wedding date before dispatch.' },
+            ].map((x, i) => (
+              <div key={x.t} className="animate-rise" style={{ animationDelay: `${i * 120}ms` }}><p className="font-extrabold text-sm text-brand-800">{x.t}</p><p className="text-sm text-neutral-500 mt-1 leading-relaxed">{x.s}</p></div>
+            ))}
+          </section>
+        </Reveal>
       </main>
 
       <footer className="bg-brand-950 text-brand-100">
@@ -172,39 +249,39 @@ export default function Home() {
           </div>
           <nav aria-label="Shop"><p className="font-extrabold text-white mb-2">Shop</p>
             <ul className="space-y-1.5 text-brand-200">
-              <li><button className="hover:text-gold-300" onClick={() => { setMode('instant'); setCategory('bridal'); scrollGrid(); }}>Bridal sets</button></li>
-              <li><button className="hover:text-gold-300" onClick={() => setShadeOpen(true)}>Lehenga shade-match</button></li>
-              <li><button className="hover:text-gold-300" onClick={() => { setMode('instant'); setCategory('velvet'); scrollGrid(); }}>Velvet boxes</button></li>
-              <li><button className="hover:text-gold-300" onClick={() => { setMode('boutique'); }}>Boutique samples (B2B)</button></li>
+              <li><button className="hover:text-gold-300 transition-colors" onClick={() => { setMode('instant'); setCategory('bridal'); scrollGrid(); }}>Bridal sets</button></li>
+              <li><button className="hover:text-gold-300 transition-colors" onClick={() => setShadeOpen(true)}>Lehenga shade-match</button></li>
+              <li><button className="hover:text-gold-300 transition-colors" onClick={() => { setMode('instant'); setCategory('velvet'); scrollGrid(); }}>Velvet boxes</button></li>
+              <li><button className="hover:text-gold-300 transition-colors" onClick={() => { setMode('boutique'); }}>Boutique samples (B2B)</button></li>
             </ul></nav>
           <nav aria-label="Account"><p className="font-extrabold text-white mb-2">Account</p>
             <ul className="space-y-1.5 text-brand-200">
-              <li><button className="hover:text-gold-300" onClick={() => { setTrackOrderId(null); setAccountOpen(true); }}>Track my order</button></li>
-              <li><button className="hover:text-gold-300" onClick={() => { setTrackOrderId(null); setAccountOpen(true); }}>Saved sizes & addresses</button></li>
-              <li><button className="hover:text-gold-300" onClick={() => setCartOpen(true)}>My cart {totals.count ? `· ${inr(totals.total)}` : ''}</button></li>
+              <li><button className="hover:text-gold-300 transition-colors" onClick={() => { setTrackOrderId(null); setAccountOpen(true); }}>Track my order</button></li>
+              <li><button className="hover:text-gold-300 transition-colors" onClick={() => { setTrackOrderId(null); setAccountOpen(true); }}>Saved sizes & addresses</button></li>
+              <li><button className="hover:text-gold-300 transition-colors" onClick={() => setCartOpen(true)}>My cart {totals.count ? `· ${inr(totals.total)}` : ''}</button></li>
             </ul></nav>
           <div><p className="font-extrabold text-white mb-2">Hubs & karkhana</p>
             <p className="text-xs text-brand-200 leading-relaxed">Moradabad Mini Hub · Civil Lines 244001<br />Firozabad Karkhana Hub · Suhag Nagar 283203<br />Support 9am–10pm · care@khanak.example</p></div>
         </div>
-        <div className="border-t border-white/10"><p className="max-w-7xl mx-auto px-4 py-3 text-[11px] text-brand-300">© 2026 Khanak · Demo storefront — orders persist on this device; connect Supabase (see README) to sync them.</p></div>
+        <div className="border-t border-white/10"><p className="max-w-7xl mx-auto px-4 py-3 text-[11px] text-brand-300">© 2026 Khanak · {user ? `Signed in as ${user.email}` : 'Browsing as guest'} · Orders persist on this device & sync to Supabase when keys are set.</p></div>
       </footer>
 
-      {/* Floating cart pill (Blinkit-style, mobile + desktop when drawer closed) */}
+      {/* Floating cart pill (Blinkit-style) */}
       {totals.count > 0 && !cartOpen && (
         <button onClick={() => setCartOpen(true)} aria-label={`View cart, ${totals.count} items, ${inr(totals.total)}`}
-          className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-5 sm:bottom-5 z-40 bg-brand-700 hover:bg-brand-800 text-white rounded-2xl shadow-pop px-4 py-3.5 flex items-center gap-3 animate-rise focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 sm:min-w-[320px]">
-          <ShoppingCart size={20} className="text-gold-300 shrink-0" />
-          <span className="text-left leading-tight flex-1"><span className="block text-sm font-extrabold">{totals.count} item{totals.count > 1 ? 's' : ''} · {inr(totals.total)}</span><span className="block text-[11px] text-brand-200">{totals.deliveryFee === 0 ? 'FREE delivery unlocked' : `Add ${inr(499 - totals.subtotal)} for FREE delivery`}</span></span>
-          <span className="font-extrabold text-sm flex items-center gap-1">View cart <ArrowRight size={15} /></span>
+          className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-5 sm:bottom-5 z-40 bg-gradient-to-r from-brand-700 to-brand-600 hover:brightness-110 text-white rounded-2xl shadow-pop px-4 py-3.5 flex items-center gap-3 animate-rise focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 sm:min-w-[320px]">
+          <span key={totals.count} className="inline-flex animate-bounceCart"><ShoppingCart size={20} className="text-gold-300 shrink-0" /></span>
+          <span className="text-left leading-tight flex-1"><span className="block text-sm font-extrabold">{totals.count} {t(lang, 'items')} · {inr(totals.total)}</span><span className="block text-[11px] text-brand-200">{totals.deliveryFee === 0 ? t(lang, 'freeDelivery') + ' unlocked!' : `Add ${inr(499 - totals.subtotal)} for FREE delivery`}</span></span>
+          <span className="font-extrabold text-sm flex items-center gap-1">{t(lang, 'viewCart')} <ArrowRight size={15} /></span>
         </button>
       )}
 
-      {toast && <div role="status" className="fixed bottom-24 sm:bottom-6 left-1/2 -translate-x-1/2 z-[80] bg-brand-950 text-white text-sm font-bold px-4 py-3 rounded-2xl shadow-pop animate-rise max-w-[92vw] text-center">{toast}</div>}
+      {toast && <div role="status" className="fixed bottom-24 sm:bottom-6 left-1/2 -translate-x-1/2 z-[90] bg-brand-950 text-white text-sm font-bold px-4 py-3 rounded-2xl shadow-pop animate-rise max-w-[92vw] text-center">{toast}</div>}
 
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} onPlaced={openTracker} />
       <ShadeMatchModal open={shadeOpen} onClose={() => setShadeOpen(false)} onAdded={() => { setToast('Your shade-matched set is in the cart — bespoke making starts after checkout.'); setCartOpen(true); }} />
       <PersonalizeModal product={personalise} onClose={() => setPersonalise(null)} onAdded={() => { setToast('Personalised velvet box added to your cart.'); setCartOpen(true); }} />
-      <OrderModal open={accountOpen} onClose={() => setAccountOpen(false)} initialOrderId={trackOrderId} onCartOpen={() => setCartOpen(true)} />
+      <OrderModal open={accountOpen} onClose={() => setAccountOpen(false)} initialOrderId={trackOrderId} onCartOpen={() => setCartOpen(true)} onLogout={() => { setBoot('auth'); }} />
     </div>
   );
 }

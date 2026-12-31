@@ -4,6 +4,7 @@ import { Heart, Minus, Plus, Star, PenLine, Clock3 } from 'lucide-react';
 import { SIZES, type BangleSize, type Product } from '@/data/catalog';
 import { useStore, keyFor } from '@/store/cartStore';
 import { discountPct, inr } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import BangleArt from './BangleArt';
 
 export default function ProductCard({ product, onPersonalise }: { product: Product; onPersonalise: (p: Product) => void }) {
@@ -12,6 +13,7 @@ export default function ProductCard({ product, onPersonalise }: { product: Produ
   const items = useStore((s) => s.items);
   const wishlist = useStore((s) => s.wishlist); const toggleWish = useStore((s) => s.toggleWish);
   const defaultSize = useStore((s) => s.defaultSize);
+  const lang = useStore((s) => s.lang);
   const [size, setSize] = useState<BangleSize>((SIZES as readonly string[]).includes(defaultSize) ? defaultSize : '2-4');
   const [justAdded, setJustAdded] = useState(false);
   const key = keyFor(product.id, size);
@@ -27,9 +29,9 @@ export default function ProductCard({ product, onPersonalise }: { product: Produ
   };
 
   return (
-    <article className="group bg-white rounded-2xl border border-brand-100 shadow-card overflow-hidden flex flex-col hover:shadow-pop hover:-translate-y-0.5 transition-all">
+    <article className="group bg-white rounded-2xl border border-brand-100 shadow-card overflow-hidden flex flex-col hover:shadow-pop hover:-translate-y-1 hover:scale-[1.015] transition-all duration-300">
       <div className="relative aspect-square" style={{ background: `linear-gradient(150deg, ${tint}, #fffaf0 70%)` }}>
-        <BangleArt colors={product.colors} art={product.art} className="w-full h-full p-3 sm:p-4 group-hover:scale-[1.04] transition-transform duration-300" />
+        <BangleArt colors={product.colors} art={product.art} className="w-full h-full p-3 sm:p-4 group-hover:scale-[1.07] group-hover:rotate-3 transition-transform duration-500" />
         <span className="absolute top-2 left-2 bg-white/95 text-brand-800 text-[10px] font-extrabold tracking-wide px-2 py-1 rounded-md shadow flex items-center gap-1">
           <Clock3 size={11} className="text-brand-600" />{product.etaLabel}
         </span>
@@ -63,7 +65,7 @@ export default function ProductCard({ product, onPersonalise }: { product: Produ
           {qty === 0 ? (
             <button onClick={add} aria-label={`Add ${product.name} size ${size} to cart`}
               className={`shrink-0 px-4 sm:px-5 py-2 rounded-lg border-2 font-extrabold text-sm tracking-wide transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${justAdded ? 'bg-emerald-600 border-emerald-600 text-white scale-105' : 'bg-white text-brand-700 border-brand-600 hover:bg-brand-700 hover:text-white active:scale-95'}`}>
-              {justAdded ? 'ADDED ✓' : 'ADD'}
+              {justAdded ? t(lang, 'added') : t(lang, 'add')}
             </button>
           ) : (
             <div className="shrink-0 flex items-center rounded-lg bg-brand-700 text-white overflow-hidden animate-pop" aria-label={`Quantity ${qty}`}>

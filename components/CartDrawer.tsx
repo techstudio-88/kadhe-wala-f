@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { Bike, CheckCircle2, Gift, Minus, Plus, ShieldCheck, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
+import { Bike, Check, Gift, Loader2, Minus, Plus, ShieldCheck, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
+import { t } from '@/lib/i18n';
 import { ENGRAVING_FEE, FREE_DELIVERY_ABOVE, PROMOS } from '@/data/catalog';
 import { cartTotals, useStore, type Order } from '@/store/cartStore';
 import { inr } from '@/lib/format';
@@ -13,11 +14,13 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
   const clearCart = useStore((s) => s.clearCart); const addOrder = useStore((s) => s.addOrder);
   const profile = useStore((s) => s.profile); const addresses = useStore((s) => s.addresses); const location = useStore((s) => s.location);
   const setProfile = useStore((s) => s.setProfile);
+  const lang = useStore((s) => s.lang);
 
   const [code, setCode] = useState(''); const [promoMsg, setPromoMsg] = useState('');
   const [name, setName] = useState(profile.name); const [phone, setPhone] = useState(profile.phone);
   const [addrId, setAddrId] = useState(addresses[0]?.id || ''); const [payment, setPayment] = useState('UPI');
   const [err, setErr] = useState(''); const [placing, setPlacing] = useState(false); const [placed, setPlaced] = useState<Order | null>(null);
+  const [placeStep, setPlaceStep] = useState(0);
 
   const totals = useMemo(() => cartTotals(items, promoCode), [items, promoCode]);
   const progress = Math.min(100, Math.round((totals.subtotal / FREE_DELIVERY_ABOVE) * 100));
@@ -30,6 +33,14 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
     return () => document.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  // After the success burst, auto-open live tracking so the user ALWAYS
+  // sees the order move — tap "Track now" to jump there sooner.
+  useEffect(() => {
+    if (!placed) return;
+    const timer = setTimeout(() => { const o = placed; setPlaced(null); onClose(); onPlaced(o); }, 3400);
+    return () => clearTimeout(timer);
+  }, [placed, onClose, onPlaced]);
+
   if (!open) return null;
 
   const place = async () => {
@@ -38,7 +49,8 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
     if (name.trim().length < 2) return setErr('Please enter your full name.');
     if (!/^[6-9]\d{9}$/.test(phone.replace(/\s/g, ''))) return setErr('Enter a valid 10-digit Indian mobile number.');
     if (!selectedAddr) return setErr('Add a delivery address from Account first.');
-    setPlacing(true);
+    setPlacing(true); setPlaceStep(0);
+    const stepTimer = setInterval(() => setPlaceStep((s) => Math.min(2, s + 1)), 650);
     const hasCustom = items.some((i) => !i.instant);
     const order: Order = {
       id: 'KH' + Date.now().toString(36).toUpperCase().slice(-8),
@@ -50,9 +62,14 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
       hasCustom, createdAt: Date.now(), hub: location.hub,
     };
     try {
-      await fetch('/api/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...order, items: order.items }) });
-    } catch { /*;*/
-    }
+      // Hard 4s ceiling: order placement must NEVER hang on the network —
+      // the order is saved locally the moment this resolves or times out.
+      const ctrl = new AbortController();
+      const killer = setTimeout(() => ctrl.abort(), 4000);
+      await fetch('/api/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...order, items: order.items }), signal: ctrl.signal });
+      clearTimeout(killer);
+    } catch { /* saved locally below regardless */ }
+    clearInterval(stepTimer); setPlaceStep(2);
     addOrder(order); setProfile({ name: order.name, phone: order.phone });
     clearCart(); setPlaced(order); setPlacing(false);
   };
@@ -64,17 +81,36 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
         <header className="bg-brand-900 text-white px-4 py-3.5 flex items-center gap-3">
           <ShoppingBag size={21} className="text-gold-300" />
           <div className="flex-1 leading-tight">
-            <h2 className="font-extrabold">{placed ? 'Order placed!' : 'Your cart'}</h2>
-            <p className="text-xs text-brand-200">{placed ? 'Live tracking has started' : `${totals.count} item${totals.count === 1 ? '' : 's'} · ${location.hub}`}</p>
+            <h2 className="font-extrabold">{placed ? t(lang, 'orderPlaced') : t(lang, 'yourCart')}</h2>
+            <p className="text-xs text-brand-200">{placed ? 'Live tracking has started…' : `${totals.count} ${t(lang, 'items')} · ${location.hub}`}</p>
           </div>
           <button onClick={onClose} aria-label="Close cart" className="p-2 rounded-full hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"><X size={20} /></button>
         </header>
 
         {placed ? (
-          <div className="flex-1 overflow-y-auto p-5 text-center">
-            <CheckCircle2 size={56} className="mx-auto text-emerald-600" />
-            <h3 className="text-xl font-extrabold mt-3">Confirmed, {placed.name.split(' ')[0]}!</h3>
-            <p className="text-sm text-neutral-600 mt-1">Order <b>{placed.id}</b> · {placed.etaLabel}<br />{placed.hub} has your order. We’ll SMS updates on {placed.phone}.</p>
+          <div className="flex-1 overflow-y-auto p-5 text-center relative overflow-x-hidden">
+            {/* confetti burst */}
+            <div className="absolute inset-x-0 top-0 h-40 pointer-events-none overflow-hidden" aria-hidden>
+              {Array.from({ length: 28 }).map((_, i) => (
+                <span key={i} className="confetti-piece" style={{
+                  left: `${(i * 37) % 100}%`,
+                  background: ['#7e1a3a', '#ddb458', '#14532d', '#bc3358', '#cfa032'][i % 5],
+                  animationDelay: `${(i % 9) * 0.14}s`, animationDuration: `${1.7 + (i % 5) * 0.35}s`,
+                }} />
+              ))}
+            </div>
+            <div className="relative w-24 h-24 mx-auto mt-2">
+              <span className="absolute inset-0 rounded-full bg-emerald-100 animate-ringpulse" aria-hidden />
+              <span className="absolute inset-0 rounded-full bg-emerald-500 grid place-items-center text-white shadow-pop animate-checkDraw">
+                <Check size={46} strokeWidth={3} />
+              </span>
+            </div>
+            <h3 className="text-2xl font-black mt-4 animate-rise">Confirmed, {placed.name.split(' ')[0]}! 🎉</h3>
+            <p className="text-sm text-neutral-600 mt-1 animate-rise" style={{ animationDelay: '120ms' }}>Order <b className="text-brand-800">{placed.id}</b> · {placed.etaLabel}<br />{placed.hub} has your order. We’ll SMS updates on {placed.phone}.</p>
+            <div className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-full px-3 py-1.5 animate-rise" style={{ animationDelay: '220ms' }} role="status">
+              <span className="relative flex h-2.5 w-2.5"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600" /></span>
+              Opening live tracking…
+            </div>
             <div className="mt-5 text-left bg-white rounded-2xl border border-brand-100 p-4 space-y-2">
               {placed.items.map((i) => (
                 <div key={i.key} className="flex justify-between text-sm"><span className="pr-2">{i.name} <span className="text-neutral-400">×{i.qty} · {i.size}</span></span><b>{inr(i.price * i.qty)}</b></div>
@@ -82,8 +118,8 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
               {placed.engravingFee > 0 && <div className="flex justify-between text-sm text-gold-700"><span>Velvet-box engraving</span><b>{inr(placed.engravingFee)}</b></div>}
               <div className="border-t pt-2 flex justify-between font-extrabold"><span>Paid via {placed.payment}</span><span>{inr(placed.total)}</span></div>
             </div>
-            <button onClick={() => { const o = placed; setPlaced(null); onClose(); onPlaced(o); }} className="mt-5 w-full py-3 rounded-xl bg-brand-700 text-white font-extrabold hover:bg-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">Track my order live</button>
-            <button onClick={() => { setPlaced(null); onClose(); }} className="mt-2 w-full py-3 rounded-xl bg-white border font-bold text-sm">Continue shopping</button>
+            <button onClick={() => { const o = placed; setPlaced(null); onClose(); onPlaced(o); }} className="mt-5 w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 text-white font-extrabold shadow-card hover:brightness-110 active:scale-[.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 animate-rise" style={{ animationDelay: '300ms' }}>{t(lang, 'trackOrder')} →</button>
+            <button onClick={() => { setPlaced(null); onClose(); }} className="mt-2 w-full py-3 rounded-xl bg-white border font-bold text-sm">{t(lang, 'continueShopping')}</button>
           </div>
         ) : items.length === 0 ? (
           <div className="flex-1 grid place-items-center p-8 text-center">
@@ -183,16 +219,17 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
 
             <footer className="border-t border-brand-100 bg-white px-4 py-3 space-y-1.5">
               <div className="text-xs space-y-1 text-neutral-600">
-                <p className="flex justify-between"><span>Subtotal</span><span>{inr(totals.subtotal)}</span></p>
+                <p className="flex justify-between"><span>{t(lang, 'subtotal')}</span><span>{inr(totals.subtotal)}</span></p>
                 {totals.discount > 0 && <p className="flex justify-between text-emerald-700 font-semibold"><span>Promo discount</span><span>−{inr(totals.discount)}</span></p>}
                 {totals.engravingFee > 0 && <p className="flex justify-between text-gold-700 font-semibold"><span>Velvet-box engraving</span><span>+{inr(totals.engravingFee)}</span></p>}
                 <p className="flex justify-between"><span>Delivery</span><span>{totals.deliveryFee === 0 ? <b className="text-emerald-700">FREE</b> : inr(totals.deliveryFee)}</span></p>
                 <p className="flex justify-between"><span>Handling</span><span>{totals.handlingFee === 0 ? <b className="text-emerald-700">FREE</b> : inr(totals.handlingFee)}</span></p>
-                <p className="flex justify-between text-sm font-extrabold text-neutral-900 pt-1 border-t"><span>To pay</span><span>{inr(totals.total)}</span></p>
+                <p className="flex justify-between text-sm font-extrabold text-neutral-900 pt-1 border-t"><span>{t(lang, 'toPay')}</span><span>{inr(totals.total)}</span></p>
               </div>
-              <button onClick={place} disabled={placing} className="w-full py-3.5 rounded-xl bg-brand-700 hover:bg-brand-800 disabled:opacity-60 text-white font-extrabold text-[15px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
-                {placing ? 'Placing order…' : `Place order · ${inr(totals.total)}`}
+              <button onClick={place} disabled={placing} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 hover:brightness-110 disabled:opacity-70 text-white font-extrabold text-[15px] shadow-card active:scale-[.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 flex items-center justify-center gap-2">
+                {placing ? <><Loader2 size={19} className="animate-spin" />{['Placing your order…', 'Confirming with hub…', 'Almost done…'][placeStep]}</> : `${t(lang, 'placeOrder')} · ${inr(totals.total)}`}
               </button>
+              {placing && <div className="h-1.5 rounded-full bg-brand-50 overflow-hidden" aria-hidden><div className="h-full bg-gradient-to-r from-gold-400 to-brand-600 transition-all duration-700" style={{ width: `${[25, 60, 100][placeStep]}%` }} /></div>}
               <p className="text-[11px] text-center text-neutral-400 flex items-center justify-center gap-1"><ShieldCheck size={12} /> You save {inr(totals.savings)} on this order · {payment} accepted</p>
             </footer>
           </>

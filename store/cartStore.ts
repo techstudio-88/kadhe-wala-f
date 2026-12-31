@@ -2,6 +2,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { ENGRAVING_FEE, FREE_DELIVERY_ABOVE, PROMOS, SIZES, type BangleSize } from '@/data/catalog';
+import type { LangId } from '@/lib/i18n';
+
+export interface AppUser { name: string; email: string; phone: string }
 
 export interface Personalisation { brideName: string; groomNote?: string; weddingDate?: string; boxColor?: string }
 export interface CartItem {
@@ -24,6 +27,8 @@ interface State {
   items: CartItem[]; promoCode?: string; orders: Order[]; wishlist: string[];
   defaultSize: BangleSize; profile: { name: string; phone: string };
   addresses: Address[]; location: { pincode: string; area: string; city: string; eta: string; hub: string };
+  lang: LangId; user: AppUser | null;
+  setLang: (l: LangId) => void; setUser: (u: AppUser | null) => void;
   // transient UI (not persisted)
   query: string; category: string; mode: Mode;
   setQuery: (q: string) => void; setCategory: (c: string) => void; setMode: (m: Mode) => void;
@@ -45,6 +50,8 @@ export const useStore = create<State>()(persist((set, get) => ({
   defaultSize: '2-4', profile: { name: '', phone: '' },
   addresses: [{ id: 'a1', label: 'Home', line: 'House 12, Civil Lines, Near Clock Tower', pincode: '244001', city: 'Moradabad' }],
   location: { pincode: '244001', area: 'Civil Lines', city: 'Moradabad', eta: '12–20 mins', hub: 'Moradabad Mini Hub' },
+  lang: 'hi', user: null,
+  setLang: (lang) => set({ lang }), setUser: (user) => set({ user }),
   query: '', category: 'all', mode: 'instant',
   setQuery: (query) => set({ query }), setCategory: (category) => set({ category }), setMode: (mode) => set({ mode }),
   addItem: (item, qty = 1) => set((s) => {
@@ -83,7 +90,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   setLocation: (location) => set({ location }),
 }), {
   name: 'khanak-store-v1',
-  partialize: (s) => ({ items: s.items, promoCode: s.promoCode, orders: s.orders, wishlist: s.wishlist, defaultSize: s.defaultSize, profile: s.profile, addresses: s.addresses, location: s.location }),
+  partialize: (s) => ({ items: s.items, promoCode: s.promoCode, orders: s.orders, wishlist: s.wishlist, defaultSize: s.defaultSize, profile: s.profile, addresses: s.addresses, location: s.location, lang: s.lang, user: s.user }),
 }));
 
 export interface Totals { subtotal: number; mrpTotal: number; discount: number; deliveryFee: number; handlingFee: number; engravingFee: number; total: number; count: number; savings: number }
