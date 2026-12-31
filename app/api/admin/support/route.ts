@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSupabaseServer } from '@/lib/supabase';
-import { adminPinOk, pinError } from '@/lib/adminGuard';
+import { adminRole, denyUnless } from '@/lib/adminGuard';
+import { logAudit } from '@/lib/auditBook';
 
 export const dynamic = 'force-dynamic';
 const memory: any[] = ((globalThis as any).__khanakSupportTickets ||= []);
@@ -37,7 +38,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
-  if (!adminPinOk(req)) return pinError();
+  const deny = denyUnless(req, ['super', 'support']);
+  if (deny) return deny;
   const supabase = getSupabaseServer();
   if (supabase) {
     try {
@@ -55,10 +57,12 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!adminPinOk(req)) return pinError();
+  const deny = denyUnless(req, ['super', 'support']);
+  if (deny) return deny;
   const parsed = z.object({ id: z.string().min(1), status: z.enum(['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']) }).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 422 });
   const { id, status } = parsed.data;
+  logAudit(adminRole(req) || 'super', 'Support ticket ' + status, id);
   const supabase = getSupabaseServer();
   if (supabase) {
     try {

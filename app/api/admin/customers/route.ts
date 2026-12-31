@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { adminPinOk, pinError } from '@/lib/adminGuard';
+import { adminRole, denyUnless } from '@/lib/adminGuard';
+import { logAudit } from '@/lib/auditBook';
 import { customerBook, setCustomerStatus, type CustomerStatus } from '@/lib/customerBook';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,8 @@ const ordersMemory: any[] = ((globalThis as any).__khanakOrders ||= []);
 /** Customer roster for the admin panel: everyone who has ordered (aggregated
  *  from the order book) merged with the control book (hold/ban states). */
 export async function GET(req: NextRequest) {
-  if (!adminPinOk(req)) return pinError();
+  const deny = denyUnless(req, ['super']);
+  if (deny) return deny;
   const byPhone = new Map<string, any>();
   for (const o of ordersMemory) {
     const phone = String(o.phone || '').replace(/\D/g, '').slice(-10);
@@ -55,12 +57,14 @@ const Patch = z.object({
 /** Set a customer's control state. HOLD = browse/login fine, ordering blocked.
  *  BANNED = login itself refused. Default back to NORMAL to restore. */
 export async function PATCH(req: NextRequest) {
-  if (!adminPinOk(req)) return pinError();
+  const deny = denyUnless(req, ['super']);
+  if (deny) return deny;
   const parsed = Patch.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid patch', details: parsed.error.flatten() }, { status: 422 });
   const rec = setCustomerStatus(
     { phone: parsed.data.phone, email: parsed.data.email, name: parsed.data.name },
     parsed.data.status,
   );
+  logAudit(adminRole(req) || 'super', 'Customer status → ' + parsed.data.status, rec.phone || rec.email, rec.name || '');
   return NextResponse.json({ ok: true, customer: rec });
 }

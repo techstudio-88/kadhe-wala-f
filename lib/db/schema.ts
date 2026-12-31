@@ -89,3 +89,22 @@ export const sampleRequests = pgTable('khanak_sample_requests', {
   status: text('status').default('KARKHANA_CALLBACK_QUEUED'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 });
+
+export const sellerApplications = pgTable('khanak_seller_applications', {
+  id: text('id').primaryKey(),
+  businessType: text('business_type').notNull(),
+  businessName: text('business_name').notNull(),
+  ownerName: text('owner_name').notNull(),
+  phone: text('phone').notNull(),
+  whatsapp: text('whatsapp').default(''),
+  email: text('email').default(''),
+  city: text('city').notNull(),
+  pincode: text('pincode').default(''),
+  gstin: text('gstin').default(''),
+  categories: jsonb('categories').default([]),
+  capacity: text('capacity').default(''),
+  years: text('years').default(''),
+  message: text('message').default(''),
+  status: text('status').default('PENDING'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+});

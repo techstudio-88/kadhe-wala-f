@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServer } from '@/lib/supabase';
-import { adminPinOk, pinError } from '@/lib/adminGuard';
+import { denyUnless } from '@/lib/adminGuard';
 
 export const dynamic = 'force-dynamic';
 const memory: any[] = ((globalThis as any).__khanakOrders ||= []);
@@ -8,7 +8,8 @@ const memory: any[] = ((globalThis as any).__khanakOrders ||= []);
 /** Admin order list: Supabase `khanak_orders` when configured, else the
  *  in-memory book shared with POST /api/orders. */
 export async function GET(req: NextRequest) {
-  if (!adminPinOk(req)) return pinError();
+  const deny = denyUnless(req, ['super', 'orders']);
+  if (deny) return deny;
   const supabase = getSupabaseServer();
   if (supabase) {
     try {

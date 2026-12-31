@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Camera, ClipboardList, Gift, LayoutGrid, LayoutDashboard, ShoppingCart, Sparkles } from 'lucide-react';
+import { Camera, ClipboardList, Gift, LayoutGrid, LayoutDashboard, ShoppingCart, Sparkles, Store } from 'lucide-react';
+import MobileTabBar from '@/components/MobileTabBar';
 import { useStore } from '@/store/cartStore';
 import { cartTotals } from '@/store/cartStore';
 
@@ -17,8 +18,10 @@ export default function SiteHeader() {
     { href: '/ai-match', label: 'AI Match', icon: <Camera size={15} /> },
     { href: '/my-orders', label: 'My Orders', icon: <ClipboardList size={15} /> },
     { href: '/admin', label: 'Admin', icon: <LayoutDashboard size={15} /> },
+    { href: '/sell', label: 'Sell on Khanak', icon: <Store size={15} /> },
   ];
   return (
+    <>
     <header className="sticky top-0 z-40 bg-gradient-to-r from-brand-950 via-brand-900 to-brand-800 shadow-lg">
       <div className="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center gap-2 sm:gap-3">
         <Link href="/" className="flex items-center gap-2 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 rounded-lg" aria-label="Khanak home">
@@ -45,5 +48,7 @@ export default function SiteHeader() {
         </Link>
       </div>
     </header>
+    <MobileTabBar />
+    </>
   );
 }

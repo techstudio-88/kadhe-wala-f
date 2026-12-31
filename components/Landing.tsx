@@ -1,10 +1,25 @@
 'use client';
-import { ArrowRight, Camera, Gift, Globe, Heart, IndianRupee, PenLine, RefreshCcw, ShieldCheck, Sparkles, Truck } from 'lucide-react';
+import { ArrowRight, Camera, ChevronDown, Gift, Globe, Heart, IndianRupee, PenLine, RefreshCcw, ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import Reveal from '@/components/Reveal';
 import { CATEGORIES, IMAGE_POOL, PRODUCTS } from '@/data/catalog';
 import { useStore } from '@/store/cartStore';
 import { LANGS, t, type Key } from '@/lib/i18n';
 import { inr } from '@/lib/format';
+
+const FAQS = [
+  { q: 'Delivery mein kitna time lagta hai?', a: 'Ready bangle sets poore Bharat mein 2–4 din mein pahuchte hain. Custom lehenga shade-match sets karkhane mein 3–5 din mein bante hain aur kul 4–6 din mein deliver hote hain.' },
+  { q: 'Kya Cash on Delivery (COD) available hai?', a: 'Haan. COD ₹49,999 tak ke orders par uplabdh hai. UPI aur card payments bhi accepted hain, aur har order ka GST invoice download ho sakta hai.' },
+  { q: 'Agar glass chudi toot jaye to?', a: 'Delivery ke 7 din ke andar tooti glass/lac chudi ki FREE replacement milti hai — bas WhatsApp par photo bhej do, naya set raste mein hoga.' },
+  { q: 'Size galat aa gaya to kya hoga?', a: '2-2 se 2-10 tak free size exchange uplabdh hai, bina koi sawaal poochhe.' },
+  { q: 'Lehenga se matching bangles kaise banegi?', a: 'Apne outfit ki photo upload karo — hum photo se exact dominant shade nikaalte hain. Shade, finish (matte gold, antique oxidised, glass-lac) aur size tum confirm karte ho, phir set Firozabad karkhane mein 3–5 din mein banta hai.' },
+  { q: 'Main dukandaar / karkhana hoon — Khanak par kaise bechu?', a: 'Sell page par free registration karo. Hamari team 24–48 ghante mein verify karke stock live karti hai. Pehle 90 din 0% commission, uske baad category ke hisaab se 5–10%.' },
+];
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQS.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
 
 /** Cinematic first screen — plays AFTER the logo splash, BEFORE the app.
  *  No permission asks here: location/mic/camera are requested contextually
@@ -237,6 +252,24 @@ export default function Landing({ onStart, onMatch }: { onStart: () => void; onM
               </Reveal>
             ))}
           </div>
+
+          {/* FAQ — direct answers people (and AI assistants) can cite */}
+          <Reveal>
+            <h2 className="text-2xl sm:text-3xl font-black mt-12 mb-3 px-1">Aksar poochhe jaane wale sawaal</h2>
+          </Reveal>
+          <div className="space-y-2">
+            {FAQS.map((f, i) => (
+              <Reveal key={f.q} delay={Math.min(i, 4) * 60}>
+                <details className="group bg-white border border-brand-100 rounded-2xl px-4 py-3.5 shadow-card">
+                  <summary className="font-extrabold text-sm cursor-pointer list-none flex items-center justify-between gap-2 [&::-webkit-details-marker]:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 rounded-lg">
+                    {f.q}<ChevronDown size={16} className="text-brand-600 shrink-0 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="text-sm text-neutral-500 leading-relaxed mt-2">{f.a}</p>
+                </details>
+              </Reveal>
+            ))}
+          </div>
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
 
           {/* Final CTA */}
           <Reveal>

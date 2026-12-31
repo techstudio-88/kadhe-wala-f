@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { ArrowRight, BadgeCheck, Camera, Factory, Gift, ShieldCheck, ShoppingCart, Sparkles, Timer, Truck } from 'lucide-react';
 import Navbar from '@/components/Navbar';
@@ -9,6 +10,7 @@ import ShadeMatchModal from '@/components/ShadeMatchModal';
 import PersonalizeModal from '@/components/PersonalizeModal';
 import OrderModal from '@/components/OrderModal';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
+import MobileTabBar from '@/components/MobileTabBar';
 import ToastViewport from '@/components/ToastViewport';
 import BoutiquePanel from '@/components/BoutiquePanel';
 import Splash from '@/components/Splash';
@@ -94,6 +96,15 @@ export default function Home() {
       .then((d) => { if (alive && Array.isArray(d.products) && d.products.length) setProducts(d.products); })
       .catch(() => { /* local catalogue is the source of truth on first paint */ });
     return () => { alive = false; };
+  }, []);
+
+  // Mobile taskbar "Account" on dedicated pages lands here with ?account=1.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('account') === '1') {
+      setAccountOpen(true);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
   }, []);
 
   // Google OAuth return: /?google=ok&email=...&name=... (callback redirects here)
@@ -257,7 +268,20 @@ export default function Home() {
           </section>
         </Reveal>
 
+          <Link href="/sell" className="group relative block overflow-hidden rounded-3xl mt-6 shadow-card animate-rise focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/custom/02.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-35 transition-transform duration-700 group-hover:scale-105" />
+            <span className="absolute inset-0 bg-gradient-to-r from-brand-950/90 via-brand-900/70 to-transparent" aria-hidden />
+            <span className="relative block p-5 sm:p-7">
+              <span className="text-[11px] font-extrabold tracking-[.2em] uppercase text-gold-300">Seller Programme</span>
+              <span className="block text-white text-2xl sm:text-3xl font-black mt-1">Dukandaar, Godown ya Karkhana hai?</span>
+              <span className="block text-brand-100 text-sm mt-1 max-w-md">Khanak par apna stock list karo — poore Bharat ke customers tak pahuncho, weekly payments ke saath.</span>
+              <span className="inline-flex items-center gap-2 mt-4 px-5 py-3 rounded-xl bg-gold-400 text-brand-950 font-extrabold text-sm group-hover:brightness-105 active:scale-95 transition">Seller bano <ArrowRight size={16} /></span>
+            </span>
+          </Link>
+
         {mode === 'boutique' ? (
+
           <div id="boutique" className="mt-6 scroll-mt-40">
             <BoutiquePanel onCartOpen={() => setCartOpen(true)} />
             <div className="mt-8">
@@ -347,6 +371,7 @@ export default function Home() {
       <PersonalizeModal product={personalise} onClose={() => setPersonalise(null)} onAdded={() => { setToast('Personalised velvet box added to your cart.'); setCartOpen(true); }} />
       <OrderModal open={accountOpen} onClose={() => setAccountOpen(false)} initialOrderId={trackOrderId} onCartOpen={() => setCartOpen(true)} onLogout={() => { setBoot('auth'); }} />
       <WhatsAppFloat />
+      <MobileTabBar onAccount={() => setAccountOpen(true)} />
       <ToastViewport />
     </div>
   );
