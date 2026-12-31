@@ -30,10 +30,21 @@ export default function AuthScreen({ lang, setLang, onAuthed, onGuest, onOpenSha
     onAuthed(res.user);
   };
 
+  const googleLogin = async () => {
+    setErr(''); setBusy(true);
+    try {
+      const res = await fetch('/api/auth/google?mode=json', { headers: { accept: 'application/json' } });
+      const data = await res.json().catch(() => null);
+      if (data?.url) { window.location.href = data.url; return; }
+      setErr(data?.error || 'Google login abhi configure nahi hai — email se login karo.');
+      setBusy(false);
+    } catch { setErr('Google login start nahi hua — email login try karo.'); setBusy(false); }
+  };
+
   const slides: OfferSlide[] = [
-    { id: 'shade', eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'), cta: t(lang, 'hero1c'), cls: 'from-violet-700 via-purple-600 to-fuchsia-500', icon: 'camera', onClick: onOpenShade },
-    { id: 'karkhana', eyebrow: 'Firozabad Direct', title: t(lang, 'hero2t'), sub: t(lang, 'hero2s'), cta: t(lang, 'hero2c'), cls: 'from-teal-600 via-emerald-600 to-green-500', icon: 'factory', onClick: onGuest },
-    { id: 'box', eyebrow: 'Bridal Keepsake', title: t(lang, 'hero3t'), sub: t(lang, 'hero3s'), cta: t(lang, 'hero3c'), cls: 'from-orange-600 via-amber-600 to-yellow-500', icon: 'gift', onClick: onGuest },
+    { id: 'shade', eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'), cta: t(lang, 'hero1c'), cls: 'from-violet-700 via-purple-600 to-fuchsia-500', icon: 'camera', image: '/images/custom/02.jpg', onClick: onOpenShade },
+    { id: 'karkhana', eyebrow: 'Firozabad Direct', title: t(lang, 'hero2t'), sub: t(lang, 'hero2s'), cta: t(lang, 'hero2c'), cls: 'from-teal-600 via-emerald-600 to-green-500', icon: 'factory', image: '/images/bridal/06.jpg', onClick: onGuest },
+    { id: 'box', eyebrow: 'Bridal Keepsake', title: t(lang, 'hero3t'), sub: t(lang, 'hero3s'), cta: t(lang, 'hero3c'), cls: 'from-orange-600 via-amber-600 to-yellow-500', icon: 'gift', image: '/images/velvet/01.jpg', onClick: onGuest },
   ];
 
   const field = 'w-full border rounded-xl pl-10 pr-3 py-3 text-sm bg-white outline-none focus:ring-2 focus:ring-brand-600 placeholder:text-neutral-400';
@@ -127,6 +138,13 @@ export default function AuthScreen({ lang, setLang, onAuthed, onGuest, onOpenSha
                 {busy ? <><Loader2 size={18} className="animate-spin" />{tab === 'login' ? 'Logging in…' : 'Creating account…'}</> : tab === 'login' ? <><LogIn size={18} />{t(lang, 'loginBtn')}</> : <><UserPlus size={18} />{t(lang, 'signupBtn')}</>}
               </button>
             </form>
+
+            <div className="flex items-center gap-3 my-3" aria-hidden><span className="flex-1 h-px bg-neutral-200" /><span className="text-[11px] font-bold text-neutral-400">YA PHIR</span><span className="flex-1 h-px bg-neutral-200" /></div>
+            <button type="button" onClick={googleLogin} disabled={busy} className="w-full py-3 rounded-xl bg-white border-2 border-neutral-200 hover:border-brand-300 font-extrabold text-sm flex items-center justify-center gap-2.5 active:scale-[.98] transition disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41 35.4 44 30.2 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+              Continue with Google
+            </button>
+            <p className="text-[11px] text-center text-neutral-400 mt-1.5">Google button tabhi chalega jab Vercel mein GOOGLE_CLIENT_ID set hoga — warna email login turant kaam karega.</p>
 
             <button onClick={onGuest} className="mt-3 w-full py-2.5 text-sm font-bold text-brand-700 hover:underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 rounded-lg">
               {t(lang, 'guest')} →

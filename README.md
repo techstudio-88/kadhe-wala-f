@@ -113,3 +113,41 @@ supabase/schema.sql    # tables + RLS demo policies
 4. Watch the live tracking timeline advance; reorder in 1 tap from Account.
 5. **Lehenga-Match**: upload any outfit photo (or a sample swatch) → pick shade + style → add custom set.
 6. **Boutique B2B**: drag the volume slider, order a Starter Sample Box, send a bulk inquiry.
+
+## V4 — Real photos, full commerce pages, AI Match + Admin
+
+- **Real catalogue photography:** 56 internet-sourced photos in `public/images/<type>/`
+  (bridal 7, glass 7, kade 6, kangan 6, velvet 6, custom 6, festive 6, daily 6,
+  gifting 6), center-cropped and optimized. Wired into product cards, the auto-sliding
+  offer carousel, home promo banners, the login-screen cards and dedicated galleries.
+  SVG art remains as the fallback when a photo fails to load.
+- **Dedicated pages:** `/shop` (search + category tabs), `/product/[slug]` (photo
+  gallery, size/qty, related designs, breakage note), `/cart` (steppers, floating
+  promo chips, bill), `/checkout` (address book, COD/UPI/Card, mandatory proof-check),
+  `/my-orders` (live timeline, 1-tap reorder of matching sets, support tickets),
+  `/order/[id]` (live tracking + receipt + scan-to-track QR), `/gift-boxes`
+  (engraving explainer + live QR gift-card preview), `/ai-match` (AI engine landing +
+  request ledger), `/admin` (PIN-gated control room).
+- **AI Match engine (`lib/aiMatch.ts`):** extracts dominant named shades from the
+  outfit photo (on-device), ranks the catalogue by colour distance + style fit,
+  prices custom sets by style/finish. Every shade-match from home or `/ai-match`
+  saves a request via `POST /api/match-requests` for admin proofing before the
+  karkhana makes it.
+- **Admin panel (`/admin` — demo PIN `khanak123`; set `ADMIN_PIN` in production):**
+  orders with full status control + one-tap dispatch, match-request review
+  (PENDING → APPROVED), support tickets. Backed by `/api/admin/orders`,
+  `/api/admin/orders/[id]`, `/api/admin/match-requests`, `/api/admin/support`
+  (`x-admin-pin` header). Reads Supabase when env keys exist, otherwise the server's
+  in-memory book merged with the device's local orders — so the demo is fully
+  operable with zero env vars.
+- **Google login:** "Continue with Google" on the login screen →
+  `/api/auth/google` (`?mode=json` for the button, redirect for direct visits) →
+  `/api/auth/google/callback` exchanges the code, upserts `khanak_users`, and
+  returns to `/?google=ok`. Needs `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` in
+  Vercel env; until then the button explains itself and email login works.
+- **Drizzle layer:** `lib/db/schema.ts` + `drizzle.config.ts/.json` mirror the
+  Supabase tables; `scripts/seed.mjs` upserts the 24-product catalogue.
+- **Extras:** QR codes (receipts, tracking, gift cards via the `qrcode` package),
+  floating WhatsApp button, global toast viewport, shared `OrderTimeline`
+  (admin status → customer tracking stays in sync), `SiteHeader` across dedicated
+  pages, and `/api/health`.

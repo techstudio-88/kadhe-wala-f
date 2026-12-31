@@ -16,6 +16,7 @@ export default function ProductCard({ product, onPersonalise }: { product: Produ
   const lang = useStore((s) => s.lang);
   const [size, setSize] = useState<BangleSize>((SIZES as readonly string[]).includes(defaultSize) ? defaultSize : '2-4');
   const [justAdded, setJustAdded] = useState(false);
+  const [imgErr, setImgErr] = useState(false);
   const key = keyFor(product.id, size);
   const line = items.find((i) => i.key === key);
   const qty = line?.qty || 0;
@@ -30,18 +31,23 @@ export default function ProductCard({ product, onPersonalise }: { product: Produ
 
   return (
     <article className="group bg-white rounded-2xl border border-brand-100 shadow-card overflow-hidden flex flex-col hover:shadow-pop hover:-translate-y-1 hover:scale-[1.015] active:scale-[.98] transition-all duration-300">
-      <div className="relative aspect-square" style={{ background: `linear-gradient(150deg, ${tint}, #fffaf0 70%)` }}>
+      <a href={`/product/${product.id}`} aria-label={`View ${product.name}`} className="relative block aspect-square overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600" style={{ background: `linear-gradient(150deg, ${tint}, #fffaf0 70%)` }}>
         <BangleArt colors={product.colors} art={product.art} className="w-full h-full p-3 sm:p-4 group-hover:scale-[1.07] group-hover:rotate-3 transition-transform duration-500" />
+        {product.image && !imgErr && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={product.image} alt={product.name} loading="lazy" onError={() => setImgErr(true)}
+            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        )}
         <span className="absolute top-2 left-2 bg-white/95 text-brand-800 text-[10px] font-extrabold tracking-wide px-2 py-1 rounded-md shadow flex items-center gap-1">
           <Clock3 size={11} className="text-brand-600" />{product.etaLabel}
         </span>
         {off > 0 && <span className="absolute bottom-2 left-2 bg-brand-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">{off}% OFF</span>}
-        <button onClick={() => toggleWish(product.id)} aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'} aria-pressed={wished}
+        <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWish(product.id); }} aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'} aria-pressed={wished}
           className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/95 shadow grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
           <Heart size={16} className={wished ? 'fill-brand-600 text-brand-600' : 'text-neutral-500'} />
         </button>
         {product.badge && <span className="absolute bottom-2 right-2 bg-gold-100 text-gold-700 border border-gold-200 text-[10px] font-bold px-2 py-0.5 rounded-md">{product.badge}</span>}
-      </div>
+      </a>
 
       <div className="p-2.5 sm:p-3 flex flex-col gap-1.5 flex-1">
         <div className="flex items-center gap-1 text-[11px] text-neutral-500">

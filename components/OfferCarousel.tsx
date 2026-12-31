@@ -6,7 +6,7 @@ import { t, type LangId } from '@/lib/i18n';
 /** Blinkit/Flipkart-Mint style auto-sliding offer cards (the strip that
  *  lives under search): auto-advances, swipeable, dot + progress indicators,
  *  pauses on hover/touch. Tap a card to act on it. */
-export interface OfferSlide { id: string; eyebrow: string; title: string; sub: string; cta: string; cls: string; icon: 'camera' | 'factory' | 'gift' | 'percent'; onClick: () => void }
+export interface OfferSlide { id: string; eyebrow: string; title: string; sub: string; cta: string; cls: string; icon: 'camera' | 'factory' | 'gift' | 'percent'; onClick: () => void; image?: string }
 
 const ICONS = { camera: <Camera size={22} />, factory: <Factory size={22} />, gift: <Gift size={22} />, percent: <BadgePercent size={22} /> };
 
@@ -47,8 +47,12 @@ export default function OfferCarousel({ slides, lang, heading }: { slides: Offer
           if (Math.abs(dx) > 42) go(dx < 0 ? 1 : -1);
           touchX.current = null;
         }}>
-        <button key={s.id} onClick={s.onClick} className={`w-full text-left bg-gradient-to-br ${s.cls} text-white p-4 sm:p-5 animate-slideOffers hover:brightness-[1.05] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600`}>
-          <span className="flex items-start gap-3">
+        <button key={s.id} onClick={s.onClick} className={`relative w-full text-left bg-gradient-to-br ${s.cls} text-white p-4 sm:p-5 animate-slideOffers hover:brightness-[1.05] transition overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600`}>
+          {s.image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={s.image} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover opacity-35" loading="lazy" />
+          )}
+          <span className="relative flex items-start gap-3">
             <span className="w-11 h-11 rounded-2xl bg-white/15 grid place-items-center shrink-0 animate-wiggle">{ICONS[s.icon]}</span>
             <span className="flex-1 min-w-0">
               <span className="block text-[10px] font-extrabold tracking-[.18em] uppercase opacity-80">{s.eyebrow}</span>
