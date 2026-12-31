@@ -55,7 +55,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
     router.push(term ? `/shop?q=${encodeURIComponent(term)}` : '/shop');
   };
 
-  useEffect(() => { useStore.getState().hydratePromos(); fetch('/api/announcement').then((r) => r.json()).then((d) => { if (typeof d.text === 'string') useStore.getState().setAnnouncement(d.text); }).catch(() => {}); }, []);
+  useEffect(() => { useStore.getState().hydratePromos(); useStore.getState().hydrateListings(); fetch('/api/announcement').then((r) => r.json()).then((d) => { if (typeof d.text === 'string') useStore.getState().setAnnouncement(d.text); }).catch(() => {}); }, []);
 
   const voice = () => {
     // Mic permission is asked contextually — right now, at tap time.
@@ -122,7 +122,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
           onChange={(e) => setQuery(e.target.value)} onFocus={() => setSearchFocus(true)} onBlur={() => setTimeout(() => setSearchFocus(false), 180)}
           onKeyDown={(e) => { if (e.key === 'Enter') goSearch(query); }}
           placeholder='Search "red chudi", "bridal kada", "velvet box"…'
-          className="flex-1 min-w-0 px-2 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 outline-none" />
+          className="flex-1 min-w-0 px-2 py-2.5 text-base sm:text-sm text-neutral-900 placeholder:text-neutral-400 outline-none" />
         {query && <button onMouseDown={() => setQuery('')} aria-label="Clear search" className="p-1.5 text-neutral-400 hover:text-neutral-700"><X size={16} /></button>}
         <button onClick={voice} aria-label="Voice search" className={`p-2 ${listening ? 'text-brand-600 animate-pulse' : 'text-neutral-500 hover:text-brand-700'}`}><Mic size={18} /></button>
         <button onClick={() => { void primeMedia('video').catch(() => {}); onOpenShade(); }} aria-label="Photo shade match" title="Match from lehenga photo" className="p-2 mr-1 text-neutral-500 hover:text-brand-700"><Camera size={18} /></button>

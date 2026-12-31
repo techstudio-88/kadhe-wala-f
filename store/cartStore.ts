@@ -1,7 +1,7 @@
 'use client';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { ENGRAVING_FEE, FREE_DELIVERY_ABOVE, PROMOS, SIZES, type BangleSize, type Promo } from '@/data/catalog';
+import { ENGRAVING_FEE, FREE_DELIVERY_ABOVE, PROMOS, SIZES, type BangleSize, type Product, type Promo } from '@/data/catalog';
 import type { LangId } from '@/lib/i18n';
 
 export interface AppUser { name: string; email: string; phone: string }
@@ -46,6 +46,9 @@ interface State {
   landingSeen: boolean; customerStatus: CustomerStatus; productFlags: Record<string, ProductFlag>;
   announcement: string; setAnnouncement: (t: string) => void;
   clientPromos: Promo[]; hydratePromos: () => void;
+  splashSeen: boolean; setSplashSeen: (v: boolean) => void;
+  guestMode: boolean; setGuestMode: (v: boolean) => void;
+  customProducts: Product[]; hydrateListings: () => void; setCustomProducts: (p: Product[]) => void;
   setLandingSeen: (v: boolean) => void; setCustomerStatus: (s: CustomerStatus) => void;
   setProductFlag: (id: string, patch: ProductFlag) => void; hydrateProductFlags: (f: Record<string, ProductFlag>) => void;
   cartBump: number;
@@ -79,11 +82,14 @@ export const useStore = create<State>()(persist((set, get) => ({
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })),
   updateOrderStatus: (id, status) => set((s) => ({ orders: s.orders.map((o) => o.id === id ? { ...o, status } : o) })),
   lang: 'en', user: null, langChosen: false,
-  landingSeen: false, customerStatus: 'NORMAL', productFlags: {}, cartBump: 0, announcement: '', clientPromos: PROMOS,
+  landingSeen: false, customerStatus: 'NORMAL', productFlags: {}, cartBump: 0, announcement: '', clientPromos: PROMOS, splashSeen: false, guestMode: false, customProducts: [],
   setLang: (lang) => set({ lang }), setUser: (user) => set({ user }), setLangChosen: (langChosen) => set({ langChosen }),
   setLandingSeen: (landingSeen) => set({ landingSeen }), setCustomerStatus: (customerStatus) => set({ customerStatus }),
   setAnnouncement: (announcement) => set({ announcement }),
+  setSplashSeen: (splashSeen) => set({ splashSeen }), setGuestMode: (guestMode) => set({ guestMode }),
+  setCustomProducts: (customProducts) => set({ customProducts }),
   hydratePromos: () => { fetch('/api/coupons').then((r) => r.json()).then((d) => { if (Array.isArray(d.promos) && d.promos.length) set({ clientPromos: d.promos }); }).catch(() => {}); },
+  hydrateListings: () => { fetch('/api/products').then((r) => r.json()).then((d) => { if (Array.isArray(d.products)) set({ customProducts: d.products.filter((p: Product) => p.id.startsWith('x')) }); }).catch(() => {}); },
   setProductFlag: (id, patch) => set((s) => ({ productFlags: { ...s.productFlags, [id]: { ...(s.productFlags[id] || {}), ...patch } } })),
   hydrateProductFlags: (flags) => set((s) => ({ productFlags: { ...s.productFlags, ...flags } })),
   query: '', category: 'all', mode: 'instant',
@@ -124,7 +130,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   setLocation: (location) => set({ location }),
 }), {
   name: 'khanak-store-v1',
-  partialize: (s) => ({ items: s.items, promoCode: s.promoCode, orders: s.orders, wishlist: s.wishlist, defaultSize: s.defaultSize, profile: s.profile, addresses: s.addresses, location: s.location, lang: s.lang, user: s.user, langChosen: s.langChosen, landingSeen: s.landingSeen, customerStatus: s.customerStatus, productFlags: s.productFlags, announcement: s.announcement }),
+  partialize: (s) => ({ items: s.items, promoCode: s.promoCode, orders: s.orders, wishlist: s.wishlist, defaultSize: s.defaultSize, profile: s.profile, addresses: s.addresses, location: s.location, lang: s.lang, user: s.user, langChosen: s.langChosen, landingSeen: s.landingSeen, customerStatus: s.customerStatus, productFlags: s.productFlags, announcement: s.announcement, splashSeen: s.splashSeen, guestMode: s.guestMode }),
 }));
 
 export interface Totals { subtotal: number; mrpTotal: number; discount: number; deliveryFee: number; handlingFee: number; engravingFee: number; total: number; count: number; savings: number }

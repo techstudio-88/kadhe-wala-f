@@ -6,7 +6,7 @@ import type { AdminRole } from '@/lib/adminGuard';
 import ToastViewport from '@/components/ToastViewport';
 import OrderTimeline from '@/components/OrderTimeline';
 import BangleArt from '@/components/BangleArt';
-import { PRODUCTS } from '@/data/catalog';
+import { CATEGORIES, PRODUCTS, poolFor } from '@/data/catalog';
 import { useStore, type CustomerStatus, type ProductFlag } from '@/store/cartStore';
 import { inr } from '@/lib/format';
 
@@ -40,6 +40,9 @@ export default function AdminPage() {
   const [annText, setAnnText] = useState('');
   const [annBusy, setAnnBusy] = useState(false);
   const [cForm, setCForm] = useState({ code: '', label: '', kind: 'pct', value: '10', min: '999', cap: '' });
+  const [listedItems, setListedItems] = useState<any[]>([]);
+  const [savingItem, setSavingItem] = useState(false);
+  const [itemForm, setItemForm] = useState({ name: '', category: 'bridal', pack: '', price: '', mrp: '', stock: '50', badge: '', desc: '', image: '', instant: true, personalisable: false });
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -66,7 +69,7 @@ export default function AdminPage() {
   const loadAll = useCallback(async () => {
     setLoading(true); setErr('');
     try {
-      const [o, m, t, c, p, sl, au, cp] = await Promise.all([
+      const [o, m, t, c, p, sl, au, cp, li] = await Promise.all([
         api('/api/admin/orders').catch(() => ({ orders: [] })),
         api('/api/admin/match-requests').catch(() => ({ requests: [] })),
         api('/api/admin/support').catch(() => ({ tickets: [] })),
@@ -75,6 +78,7 @@ export default function AdminPage() {
         api('/api/seller-applications').catch(() => ({ applications: [] })),
         api('/api/admin/audit').catch(() => ({ entries: [] })),
         api('/api/admin/coupons').catch(() => ({ promos: [] })),
+        api('/api/admin/listings').catch(() => ({ listings: [] })),
       ]);
       const remote: OrderRow[] = o.orders || [];
       const byId = new Map<string, OrderRow>();
@@ -87,6 +91,7 @@ export default function AdminPage() {
       setSellers(sl.applications || []);
       setAudit(au.entries || []);
       setCoupons(cp.promos || []);
+      setListedItems(li.listings || []);
       fetch('/api/announcement').then((r) => r.json()).then((d) => { if (typeof d.text === 'string') setAnnText(d.text); }).catch(() => {});
       if (p.flags) { setFlags(p.flags); hydrateProductFlags(p.flags); }
 
@@ -331,6 +336,26 @@ export default function AdminPage() {
     ['ID', 'Name', 'Category', 'Pack', 'Live Price (Rs)', 'Live MRP (Rs)', 'Status', 'Featured'],
     ...PRODUCTS.map((p) => { const f = flags[p.id] || {}; return [p.id, p.name, p.category, p.pack, String(f.price ?? p.price), String(p.mrp ?? ''), f.active === false ? 'Hidden' : 'Live', f.featured ? 'Yes' : '']; }),
   ], 'khanak-products');
+
+
+  const saveListing = async (e: FormEvent) => {
+    e.preventDefault();
+    if (Number(itemForm.mrp) < Number(itemForm.price)) { pushToast('MRP price se zyada hona chahiye.', 'err'); return; }
+    setSavingItem(true);
+    try {
+      const d = await api('/api/admin/listings', { method: 'POST', body: JSON.stringify({ name: itemForm.name, category: itemForm.category, pack: itemForm.pack, price: Number(itemForm.price), mrp: Number(itemForm.mrp), stock: Number(itemForm.stock || 0), desc: itemForm.desc, badge: itemForm.badge || undefined, image: itemForm.image || undefined, instant: itemForm.instant, personalisable: itemForm.personalisable }) });
+      setListedItems(d.listings || []);
+      setItemForm({ name: '', category: itemForm.category, pack: '', price: '', mrp: '', stock: '50', badge: '', desc: '', image: '', instant: true, personalisable: false });
+      pushToast(`"${d.product.name}" store mein live ho gaya 🎉`, 'ok');
+    } catch (err: any) { pushToast(err?.message || 'Item list nahi hua.', 'err'); } finally { setSavingItem(false); }
+  };
+  const removeListing = async (id: string) => {
+    try {
+      const d = await api(`/api/admin/listings?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      setListedItems(d.listings || []);
+      pushToast('Item store se hata diya gaya.', 'ok');
+    } catch (err: any) { pushToast(err?.message || 'Item delete nahi hua.', 'err'); }
+  };
 
   const selCls = 'border rounded-lg px-2 py-1.5 text-xs font-extrabold bg-white outline-none focus:ring-2 focus:ring-brand-600';
   const allTabs: { id: TabId; label: string; icon: ReactNode; badge?: number }[] = [
@@ -615,6 +640,79 @@ export default function AdminPage() {
         {tab === 'products' && (
           <section className="mt-4" aria-label="Products">
             <div className="flex justify-end mb-2.5"><button onClick={exportProductsCsv} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-700 text-white text-xs font-extrabold hover:bg-brand-800 active:scale-95 transition"><Download size={13} /> Export Products (CSV)</button></div>
+            <div className="bg-white border-2 border-dashed border-brand-300 rounded-3xl p-4 shadow-card animate-rise mb-3" aria-label="List a new item">
+              <h3 className="font-extrabold text-sm flex items-center gap-1.5"><Package size={15} className="text-brand-600" /> Naya Item List Karo</h3>
+              <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">Details bharte hi item store mein live ho jayega — home grid, shop, search aur product page sab par dikhega. Photo neeche wali gallery se chuno, ya apna URL daalo.</p>
+              <form onSubmit={saveListing} className="mt-3">
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  <label className="text-[11px] font-extrabold text-neutral-400 sm:col-span-2">ITEM KA NAAM *
+                    <input value={itemForm.name} onChange={(e) => setItemForm({ ...itemForm, name: e.target.value })} required minLength={3} maxLength={90} placeholder="e.g. Kundan Kada Pair — Rose Gold" aria-label="Item name" className={`${selCls} block w-full mt-1`} />
+                  </label>
+                  <label className="text-[11px] font-extrabold text-neutral-400">CATEGORY *
+                    <select value={itemForm.category} onChange={(e) => setItemForm({ ...itemForm, category: e.target.value, image: '' })} aria-label="Item category" className={`${selCls} block w-full mt-1`}>
+                      {CATEGORIES.filter((c) => c.id !== 'all').map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                    </select>
+                  </label>
+                  <label className="text-[11px] font-extrabold text-neutral-400">PACK / DETAILS *
+                    <input value={itemForm.pack} onChange={(e) => setItemForm({ ...itemForm, pack: e.target.value })} required placeholder="e.g. Set of 12 · 2-4 size" aria-label="Pack details" className={`${selCls} block w-full mt-1`} />
+                  </label>
+                  <label className="text-[11px] font-extrabold text-neutral-400">PRICE (₹) *
+                    <input type="number" min={1} value={itemForm.price} onChange={(e) => setItemForm({ ...itemForm, price: e.target.value })} required placeholder="e.g. 799" aria-label="Price" className={`${selCls} block w-full mt-1`} />
+                  </label>
+                  <label className="text-[11px] font-extrabold text-neutral-400">MRP (₹) — strike-through wali *
+                    <input type="number" min={1} value={itemForm.mrp} onChange={(e) => setItemForm({ ...itemForm, mrp: e.target.value })} required placeholder="e.g. 1499" aria-label="MRP" className={`${selCls} block w-full mt-1`} />
+                  </label>
+                  <label className="text-[11px] font-extrabold text-neutral-400">STOCK (kitne ready hain)
+                    <input type="number" min={0} value={itemForm.stock} onChange={(e) => setItemForm({ ...itemForm, stock: e.target.value })} aria-label="Stock quantity" className={`${selCls} block w-full mt-1`} />
+                  </label>
+                  <label className="text-[11px] font-extrabold text-neutral-400">BADGE (optional)
+                    <input value={itemForm.badge} onChange={(e) => setItemForm({ ...itemForm, badge: e.target.value })} maxLength={24} placeholder="New · Bestseller · Trending" aria-label="Badge" className={`${selCls} block w-full mt-1`} />
+                  </label>
+                  <label className="text-[11px] font-extrabold text-neutral-400 sm:col-span-2">DESCRIPTION (optional)
+                    <textarea value={itemForm.desc} onChange={(e) => setItemForm({ ...itemForm, desc: e.target.value })} rows={2} maxLength={400} placeholder="Item ke baare mein 1–2 line — material, finish, khaasiyat…" aria-label="Item description" className={`${selCls} block w-full mt-1 resize-none`} />
+                  </label>
+                </div>
+
+                <p className="text-[11px] font-extrabold text-neutral-400 mt-3.5 mb-1.5">PHOTO — category ki gallery se chuno</p>
+                <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1" role="radiogroup" aria-label="Item photo">
+                  {poolFor(itemForm.category).map((src) => (
+                    <button type="button" key={src} role="radio" aria-checked={(itemForm.image || poolFor(itemForm.category)[0]) === src} onClick={() => setItemForm({ ...itemForm, image: src })}
+                      className={`relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border-2 transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${(itemForm.image || poolFor(itemForm.category)[0]) === src ? 'border-brand-600 shadow-card' : 'border-transparent opacity-75 hover:opacity-100'}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={src} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+                <input value={itemForm.image} onChange={(e) => setItemForm({ ...itemForm, image: e.target.value })} placeholder="Ya apni photo ka URL daalo — https://…" aria-label="Custom photo URL" className={`${selCls} w-full mt-2`} />
+
+                <div className="flex flex-wrap gap-x-5 gap-y-2 mt-3.5 text-xs font-extrabold text-neutral-600">
+                  <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={itemForm.instant} onChange={(e) => setItemForm({ ...itemForm, instant: e.target.checked })} className="w-4 h-4 accent-brand-700" /> Ready stock (2–3 din delivery)</label>
+                  <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={itemForm.personalisable} onChange={(e) => setItemForm({ ...itemForm, personalisable: e.target.checked })} className="w-4 h-4 accent-brand-700" /> Personalization (naam engraving) allowed</label>
+                </div>
+                <button type="submit" disabled={savingItem} className="mt-3.5 flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold hover:bg-brand-800 active:scale-95 transition disabled:opacity-60"><Package size={13} /> {savingItem ? 'List ho raha hai…' : 'Item Live Karo'}</button>
+              </form>
+            </div>
+
+            {listedItems.length > 0 && (
+              <div className="mb-3" aria-label="Admin listed items">
+                <p className="text-xs font-extrabold text-neutral-500 mb-2">ADMIN DWARA LIST KIYE ITEMS ({listedItems.length}) — store mein live hain</p>
+                <div className="space-y-2">
+                  {listedItems.map((li2: any) => (
+                    <div key={li2.id} className="bg-white border border-emerald-200 rounded-2xl p-3 shadow-card flex items-center gap-3 animate-rise">
+                      <span className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-cream border border-brand-100 block">
+                        {li2.image && (<>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={li2.image} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" /></>)}
+                      </span>
+                      <div className="flex-1 min-w-[160px]">
+                        <p className="font-extrabold text-sm leading-tight">{li2.name} <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-300 align-middle">LIVE</span></p>
+                        <p className="text-[11px] text-neutral-400">{li2.category} · {li2.pack} · {inr(li2.price)} · stock {li2.stock}</p>
+                      </div>
+                      <button onClick={() => removeListing(li2.id)} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-red-500 text-red-600 text-xs font-extrabold hover:bg-red-50 active:scale-95 transition"><X size={13} /> Hatao</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <p className="text-xs text-neutral-500 mb-3 leading-relaxed">Control which items are <b>featured</b> (pinned to the top of their category), which are <b>hidden</b> from the store, and live price/stock. Changes apply instantly for all visitors. <b>{PRODUCTS.filter((p) => flags[p.id]?.active !== false).length} live</b> · <b>{PRODUCTS.filter((p) => flags[p.id]?.active === false).length} hidden</b> · <b>{PRODUCTS.filter((p) => flags[p.id]?.featured).length} featured</b>.</p>
             <div className="space-y-2">
               {PRODUCTS.map((p) => {
