@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { BadgeIndianRupee, Calculator, CheckCircle2, Factory, Package, Send, Store, TrendingUp } from 'lucide-react';
+import { BadgeIndianRupee, Calculator, CheckCircle2, Copy, Download, Factory, MessageCircle, Package, Send, Store, TrendingUp } from 'lucide-react';
 import { SAMPLE_PACKS } from '@/data/catalog';
 import { useStore } from '@/store/cartStore';
 import { inr } from '@/lib/format';
@@ -13,6 +13,25 @@ export default function BoutiquePanel({ onCartOpen }: { onCartOpen: () => void }
   const [interest, setInterest] = useState(SAMPLE_PACKS[0].name); const [qty, setQty] = useState('100');
   const [phone, setPhone] = useState('');
   const [err, setErr] = useState(''); const [sent, setSent] = useState<string | null>(null); const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const inquiryText = (ref?: string) =>
+    `Namaste Khanak Karkhana! Main ${owner.trim() || boutique.trim() || 'boutique owner'} (${boutique.trim() || 'meri boutique'}, ${city}) bol raha/rahi hoon.\n` +
+    `Interest: ${interest} | Quantity: ${qty || '100'} sets | Mobile: ${phone || '-'}${ref ? ` | Ref: ${ref}` : ''}\n` +
+    `Mujhe sample quote + batch photos chahiye. Dhanyavaad!`;
+  const whatsappHref = (ref?: string) => `https://api.whatsapp.com/send?text=${encodeURIComponent(inquiryText(ref))}`;
+  const copyInquiry = async () => {
+    try { await navigator.clipboard.writeText(inquiryText(sent || undefined)); } catch {
+      const ta = document.createElement('textarea'); ta.value = inquiryText(sent || undefined); document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    setCopied(true); setTimeout(() => setCopied(false), 2000);
+  };
+  const downloadInquiry = () => {
+    const blob = new Blob([inquiryText(sent || undefined)], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `khanak-inquiry-${boutique.trim().replace(/\s+/g, '-').toLowerCase() || 'boutique'}.txt`; a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const econ = useMemo(() => {
     const unit = boxes >= 500 ? 62 : boxes >= 200 ? 74 : boxes >= 100 ? 89 : boxes >= 25 ? 109 : 129;
@@ -106,7 +125,8 @@ export default function BoutiquePanel({ onCartOpen }: { onCartOpen: () => void }
               <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
               <p className="font-extrabold mt-2">Request received!</p>
               <p className="text-sm text-neutral-500 mt-1">Reference <b className="text-brand-800">{sent}</b> · The karkhana sales desk will call {phone} within one working day with batch photos & GST quote.</p>
-              <button onClick={() => setSent(null)} className="mt-3 text-sm font-bold text-brand-700 underline">Send another inquiry</button>
+              <a href={whatsappHref(sent)} target="_blank" rel="noreferrer" className="mt-3 mx-auto flex w-fit items-center gap-2 px-4 py-2.5 rounded-xl bg-[#128C4B] text-white text-sm font-extrabold hover:bg-[#0e7a3f] active:scale-95 transition"><MessageCircle size={16} /> Yehi inquiry WhatsApp par bhejo (ref ke saath)</a>
+              <br /><button onClick={() => setSent(null)} className="mt-2 text-sm font-bold text-brand-700 underline">Send another inquiry</button>
             </div>
           ) : (
             <div className="space-y-2.5 mt-3">
@@ -128,9 +148,81 @@ export default function BoutiquePanel({ onCartOpen }: { onCartOpen: () => void }
               <button onClick={submit} disabled={busy} className="w-full py-3 rounded-xl bg-brand-700 text-white font-extrabold hover:bg-brand-800 disabled:opacity-60 flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
                 <Send size={16} /> {busy ? 'Sending to karkhana…' : 'Request callback & sample quote'}
               </button>
+              <div className="grid grid-cols-2 gap-2">
+                <a href={whatsappHref()} target="_blank" rel="noreferrer" className="py-2.5 rounded-xl bg-[#128C4B] hover:bg-[#0e7a3f] text-white text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+                  <MessageCircle size={16} /> WhatsApp inquiry
+                </a>
+                <button type="button" onClick={copyInquiry} className="py-2.5 rounded-xl bg-white border-2 border-brand-600 text-brand-700 text-sm font-extrabold flex items-center justify-center gap-1.5 hover:bg-brand-50 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+                  <Copy size={15} /> {copied ? 'Copied ✓' : 'Copy inquiry'}
+                </button>
+              </div>
+              <button type="button" onClick={downloadInquiry} className="w-full text-xs font-bold text-neutral-500 hover:text-brand-700 flex items-center justify-center gap-1.5 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 rounded-lg">
+                <Download size={13} /> Download inquiry (.txt) — CA/Tally record ke liye
+              </button>
               <p className="text-[11px] text-neutral-400 text-center">Verified boutiques get COD + 7-day counter-exchange on breakage.</p>
             </div>
           )}
+        </section>
+
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-4 mt-4">
+        <section className="bg-white border border-brand-100 rounded-3xl p-5 shadow-card overflow-hidden" aria-label="MOQ pricing tiers">
+          <h3 className="font-extrabold flex items-center gap-2"><BadgeIndianRupee size={18} className="text-brand-700" /> MOQ tiers — per-piece karkhana rates</h3>
+          <p className="text-xs text-neutral-500 mt-1">Jitna zyada volume, utna kam per-piece rate. Highlighted row = tumhare calculator ki selection ({boxes} sets).</p>
+          <div className="mt-3 overflow-x-auto rounded-2xl border border-brand-100">
+            <table className="w-full text-sm min-w-[420px]">
+              <thead><tr className="bg-brand-900 text-white text-left"><th className="px-3 py-2">Tier (sets)</th><th className="px-3 py-2 text-right">Per-piece</th><th className="px-3 py-2 text-right">Margin/set*</th><th className="px-3 py-2 text-right">Dispatch</th></tr></thead>
+              <tbody>
+                {[
+                  { tier: '10–49', unit: 129, dispatch: '48 hrs (sample)' },
+                  { tier: '50–99', unit: 109, dispatch: '48 hrs' },
+                  { tier: '100–199', unit: 89, dispatch: '3–4 days' },
+                  { tier: '200–499', unit: 74, dispatch: '5–7 days' },
+                  { tier: '500+', unit: 62, dispatch: '7–10 days (bulk lot)' },
+                ].map((r) => {
+                  const [lo, hi] = r.tier.replace('+', '').split('–').map(Number);
+                  const active = boxes >= lo && (r.tier.endsWith('+') || boxes <= hi);
+                  return (
+                    <tr key={r.tier} className={`border-t ${active ? 'bg-gold-50 font-bold text-brand-900' : ''}`}>
+                      <td className="px-3 py-2">{r.tier} sets {active && <span className="text-[10px] font-extrabold bg-brand-700 text-white rounded-md px-1.5 py-0.5 ml-1">YOU</span>}</td>
+                      <td className="px-3 py-2 text-right">{inr(r.unit)}</td>
+                      <td className="px-3 py-2 text-right text-emerald-700 font-bold">{inr(249 - r.unit)}</td>
+                      <td className="px-3 py-2 text-right">{r.dispatch}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-[11px] text-neutral-400 mt-2">*Retail benchmark ₹249/set. Mixed sizes 2-2 se 2-10 tak ek hi lot mein chalenge.</p>
+        </section>
+
+        <section className="bg-white border border-brand-100 rounded-3xl p-5 shadow-card overflow-hidden" aria-label="Sample pack pricing versus per-piece rates">
+          <h3 className="font-extrabold flex items-center gap-2"><Package size={18} className="text-brand-700" /> Sample pack vs per-piece rates</h3>
+          <p className="text-xs text-neutral-500 mt-1">Sample packs pehle counter test karne ke liye hain — per-piece rate unki MRP ke mukable kitna sasta hai:</p>
+          <div className="mt-3 overflow-x-auto rounded-2xl border border-brand-100">
+            <table className="w-full text-sm min-w-[440px]">
+              <thead><tr className="bg-brand-900 text-white text-left"><th className="px-3 py-2">Pack</th><th className="px-3 py-2 text-right">Pack price</th><th className="px-3 py-2 text-right">Per-piece</th><th className="px-3 py-2 text-right">MRP/pc</th><th className="px-3 py-2 text-right">Saving</th></tr></thead>
+              <tbody>
+                {[
+                  { name: 'Starter Sample Box', price: 999, pieces: 12, unit: 'set', mrpPc: 166 },
+                  { name: 'Bridal Trial Kit', price: 2499, pieces: 8, unit: 'pc', mrpPc: 562 },
+                  { name: 'Glass Chudi Tray', price: 3499, pieces: 144, unit: 'pc', mrpPc: 42 },
+                  { name: 'Bulk Kada Lot (100 pairs)', price: 18999, pieces: 100, unit: 'pair', mrpPc: 330 },
+                ].map((r) => (
+                  <tr key={r.name} className="border-t">
+                    <td className="px-3 py-2 font-semibold">{r.name}<span className="block text-[11px] text-neutral-400 font-normal">{r.pieces} {r.unit}s</span></td>
+                    <td className="px-3 py-2 text-right font-bold">{inr(r.price)}</td>
+                    <td className="px-3 py-2 text-right">{inr(r.price / r.pieces)}/{r.unit}</td>
+                    <td className="px-3 py-2 text-right text-neutral-500"><s>{inr(r.mrpPc)}</s></td>
+                    <td className="px-3 py-2 text-right text-emerald-700 font-extrabold">{Math.round((1 - (r.price / r.pieces) / r.mrpPc) * 100)}% off</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-[11px] text-neutral-400 mt-2">Counter par bikne ke baad bulk tier (₹62–89/piece) par switch karo — sample test ka kharcha pehle bulk lot mein adjust bhi ho jata hai.</p>
         </section>
       </div>
     </section>

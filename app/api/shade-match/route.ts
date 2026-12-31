@@ -34,7 +34,7 @@ export function POST(req: NextRequest) {
     return NextResponse.json({
       shadeName, shadeCss: `rgb(${rgb.join(',')})`, shadeHex: `#${hex(rgb[0])}${hex(rgb[1])}${hex(rgb[2])}`,
       style, size: size || '2-4', customPrice: STYLE_PRICE[style],
-      etaLabel: 'CUSTOM 48H', karkhanaNote: `Shade ${shadeName} confirmed with customer on WhatsApp before the batch is dyed at Firozabad.`,
+      etaLabel: 'MADE IN 3-5 DAYS', karkhanaNote: `Shade ${shadeName} proofed with customer on WhatsApp before the batch is dyed at Firozabad. Made in 3-5 days, then shipped.`,
       suggestions: ranked,
     });
   });

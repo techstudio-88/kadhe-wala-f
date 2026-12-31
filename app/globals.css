@@ -2,10 +2,58 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Brand theme variables — defaults = Khanak maroon. Category taps override
+   these on the app root (lib/themes.ts), recolouring every brand-* utility. */
+:root {
+  --brand-50: 253 243 245; --brand-100: 251 229 234; --brand-200: 246 195 207;
+  --brand-300: 238 147 169; --brand-400: 217 93 126; --brand-500: 188 51 88;
+  --brand-600: 156 35 73; --brand-700: 126 26 58; --brand-800: 100 22 47;
+  --brand-900: 71 15 34; --brand-950: 46 8 21;
+}
+
 html { scroll-behavior: smooth; }
 body { @apply bg-cream text-neutral-900 antialiased; }
+
+/* Smooth theme colour morphing everywhere (utilities with their own
+   transform transitions still win because this lives in the base layer). */
+@layer base {
+  *, *::before, *::after {
+    transition-property: background-color, border-color, color, fill, stroke, box-shadow;
+    transition-duration: .45s;
+    transition-timing-function: ease;
+  }
+}
+
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 ::selection { background: #7e1a3a; color: #fff; }
 input[type='range'] { cursor: pointer; }
 :focus-visible { outline-offset: 2px; }
+
+/* Shimmering skeleton blocks for grid loading states */
+.skeleton {
+  background: linear-gradient(100deg, #f3e9dc 40%, #fdf6ec 50%, #f3e9dc 60%);
+  background-size: 800px 100%;
+  animation: skshimmer 1.3s infinite linear;
+}
+@keyframes skshimmer { from { background-position: -400px 0; } to { background-position: 400px 0; } }
+
+/* Confetti pieces (order-success burst) */
+.confetti-piece {
+  position: absolute; top: -8px; width: 8px; height: 13px; border-radius: 2px;
+  animation-name: confettiFall; animation-timing-function: cubic-bezier(.2,.7,.4,1); animation-fill-mode: both;
+}
+@keyframes confettiFall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(340px) rotate(560deg); opacity: 0; }
+}
+
+/* Hide number-input spinners in the B2B calculator */
+input[type='number']::-webkit-outer-spin-button, input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Phones have no cursor — taps must FEEL animated too */
+button, a, [role='button'] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (hover: none) {
+  button:active, a:active { scale: .96; }
+  .group:active { scale: .99; }
+}

@@ -56,6 +56,11 @@ npm run start
 | Cart drawer | Slide-over with per-line engraving summaries, free-delivery progress (₹499), handling (free ≥ ₹999), working promos **BRIDE10** (10% ≤ ₹300, min ₹999), **FIRST50** (₹50 off ≥ ₹499), **FESTIVE15** (15% ≤ ₹350, min ₹1,499), bill breakup, name/mobile/address/payment (UPI/COD/Card) checkout with validation |
 | Orders & tracking | Confirmation screen → account view with live timeline (Confirmed → Hub Packed → Rider Assigned → Out for Delivery → Delivered; demo timing accelerated, labelled as such), 1-tap reorder, saved sizes profile, addresses CRUD, profile edit |
 | Boutique B2B mode | Switchable mode: sample packs (orderable into cart), unit-vs-box economics calculator with tiered karkhana pricing & margin table, bulk-inquiry form → `/api/samples` with a reference ID |
+| App-open flow | Animated splash (assembling bangle rings + wordmark) → login/signup screen with sliding Blinkit-style offer cards, language picker, show/hide password, guest mode; seeded demo account (see `lib/auth.ts`), accounts persist locally + mirror to Supabase `khanak_users` via `/api/auth` |
+| Category themes | Tapping a category recolours the **entire app** (header, buttons, cards, cart) via CSS-variable themes in `lib/themes.ts` with a smooth colour morph; **All** keeps the default Khanak maroon |
+| Languages | 11 Indian languages (English, हिन्दी, Hinglish, मराठी, বাংলা, தமிழ், తెలుగు, ગુજરાતી, ಕನ್ನಡ, ਪੰਜਾਬੀ, മലയാളം) — header globe menu + login screen + Account; persisted |
+| Location permission | "Use my current location" (browser Geolocation) → nearest hub by distance with live km + ETA bucket; graceful pincode fallback on denial |
+| Motion everywhere | Auto-sliding offer carousel under search (Blinkit/Flipkart-Mint style, swipeable), header marquee ticker, skeleton shimmer on category switch, scroll-reveal sections, cart-pill bounce on add, hover-lift product cards, and an animated order-success burst (confetti + auto-opening live tracking; placement has a hard 4s network ceiling so it can never hang) |
 | APIs | `GET /api/products?category=&q=&mode=`, `POST/GET /api/orders`, `POST /api/shade-match`, `POST/GET /api/samples` — all input validated with Zod, Indian phone/pincode rules enforced server-side |
 | A11y & polish | Keyboard-focus rings, Esc-to-close dialogs, aria labels/live regions, `en-IN` ₹ formatting, marquee-free dense spacing, mobile-first responsive |
 
@@ -74,6 +79,31 @@ store/cartStore.ts     # Zustand + localStorage persist (cart, orders, profile, 
 lib/format.ts          # ₹ formatting, colour naming;  lib/supabase.ts (optional client)
 supabase/schema.sql    # tables + RLS demo policies
 ```
+
+
+## v3 — timeline honesty, onboarding, proofing & B2B depth
+
+- **No fake 15-minute promise.** UI/motion borrows Blinkit's polish, but delivery is
+  Amazon-style: ready sets arrive in **2–4 days** (`2-3 DAYS` badges, distance-based
+  ETA), custom shade-matches are `MADE IN 3-5 DAYS`. Tracking: Confirmed → Packed →
+  Shipped → Out for Delivery → Delivered.
+- **5-second logo splash** — rings self-draw, letters stagger, shine sweep, tagline,
+  full-duration progress bar (tap to skip).
+- **First-run onboarding (before login):** pick from 11 languages (default **English**),
+  then optional permission priming — Location (nearest hub + ETA), Microphone (voice
+  search), Camera (lehenga photo match). Shown once (`langChosen` persisted).
+- **Shade-match finishes:** Matte Gold / Antique Oxidised / Glass-Lac (with price deltas),
+  stored per cart line with the outfit photo thumbnail.
+- **Checkout proofing:** a dashed "Proof check" card shows the photo thumb, finish and
+  the *exact* engraving spelling (bride name + formatted wedding date + box colour);
+  order placement requires ticking the confirmation — fewer returns.
+- **Trust layer:** explicit 7-day breakage/replacement guarantee for glass/lac in cart
+  and on glass/bridal/festive cards; COD (≤ ₹49,999) / UPI readiness notes; wedding
+  orders tagged in Account with 1-tap "Reorder matching sets" for bridesmaids/family.
+- **B2B depth:** MOQ tier table (₹129 → ₹62/piece, highlights your calculator selection),
+  sample-pack vs per-piece rate comparison, and one-tap WhatsApp inquiry export
+  (plus copy + .txt download) from the bulk form.
+- **Touch-first motion:** tap feedback (`:active` scale) everywhere — phones have no cursor.
 
 ## Try the demo flow
 

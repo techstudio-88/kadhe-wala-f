@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { BellRing, Camera, ChevronDown, MapPin, Mic, Search, ShoppingCart, Store, User, X, Check, Bike } from 'lucide-react';
+import { BellRing, Camera, ChevronDown, Globe, Loader2, LocateFixed, MapPin, Mic, Search, ShoppingCart, Store, User, X, Check, Bike } from 'lucide-react';
+import { LANGS, langLabel, t } from '@/lib/i18n';
 import { CITIES, PRODUCTS, TRENDING_SEARCHES } from '@/data/catalog';
 import { useStore, cartTotals } from '@/store/cartStore';
 import { inr } from '@/lib/format';
@@ -26,6 +27,9 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
   const items = useStore((s) => s.items); const promoCode = useStore((s) => s.promoCode);
   const query = useStore((s) => s.query); const setQuery = useStore((s) => s.setQuery);
   const setCategory = useStore((s) => s.setCategory); const mode = useStore((s) => s.mode); const setMode = useStore((s) => s.setMode);
+  const lang = useStore((s) => s.lang); const setLang = useStore((s) => s.setLang);
+  const [langOpen, setLangOpen] = useState(false);
+  const [locBusy, setLocBusy] = useState(false); const [locMsg, setLocMsg] = useState('');
   const [locOpen, setLocOpen] = useState(false);
   const [pin, setPin] = useState(location.pincode); const [pinErr, setPinErr] = useState('');
   const [searchFocus, setSearchFocus] = useState(false);
@@ -56,9 +60,45 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
   const savePin = () => {
     if (!/^\d{6}$/.test(pin)) { setPinErr('Enter a valid 6-digit Indian pincode'); return; }
     const known = CITIES.find((c) => c.pincode === pin);
-    setLocation({ pincode: pin, area: known?.area || location.area, city: known?.city || location.city, eta: known?.eta || '18–30 mins', hub: known?.hub || 'Partner Hub' });
+    setLocation({ pincode: pin, area: known?.area || location.area, city: known?.city || location.city, eta: known?.eta || '2-4 days', hub: known?.hub || 'Partner Hub' });
     setPinErr(''); setLocOpen(false);
   };
+
+  const HUB_COORDS: Record<string, [number, number]> = {
+    Moradabad: [28.9845, 78.7749], Firozabad: [27.1583, 78.3961], Delhi: [28.6519, 77.1907],
+    Agra: [27.1767, 78.0081], Jaipur: [26.9124, 75.7873], Lucknow: [26.8467, 80.9462],
+    Bareilly: [28.364, 79.4132], Meerut: [28.9845, 77.7061],
+  };
+  const haversineKm = (a: number[], b: number[]) => {
+    const R = 6371, dLat = (b[0] - a[0]) * Math.PI / 180, dLon = (b[1] - a[1]) * Math.PI / 180;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  };
+  const useMyLocation = () => {
+    setLocMsg('');
+    if (!('geolocation' in navigator)) { setLocErr('Location is not supported on this device — please enter your pincode.'); return; }
+    setLocBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocBusy(false);
+        const here: [number, number] = [pos.coords.latitude, pos.coords.longitude];
+        let best = CITIES[0]; let bestKm = Infinity;
+        CITIES.forEach((c) => { const km = haversineKm(here, HUB_COORDS[c.city]); if (km < bestKm) { bestKm = km; best = c; } });
+        const eta = bestKm < 15 ? '1-2 days' : bestKm < 40 ? '2-3 days' : bestKm < 90 ? '3-4 days' : '4-6 days';
+        setLocation({ pincode: best.pincode, area: best.area, city: best.city, eta, hub: best.hub });
+        setLocMsg(`${t(lang, 'locationFound')} — nearest hub ${best.city} (~${Math.round(bestKm)} km away)`);
+        setTimeout(() => setLocOpen(false), 1100);
+      },
+      (e) => {
+        setLocBusy(false);
+        setLocErr(e.code === e.PERMISSION_DENIED
+          ? 'Location permission denied. Allow location in your browser, or just enter your pincode below.'
+          : 'Could not detect your location. Please enter your pincode instead.');
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 120000 },
+    );
+  };
+  const [locErr, setLocErr] = useState('');
 
   const searchBox = (id: string) => (
     <div className="relative w-full">
@@ -144,7 +184,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
             <span className="flex items-center gap-1.5 font-semibold"><Bike size={13} className="text-gold-300" /> {location.hub} is packing now</span>
             <span className="text-brand-300">•</span><span>Live from Firozabad karkhana batches</span>
             <span className="text-brand-300">•</span><span>Free delivery over ₹499</span>
-            <span className="text-brand-300">•</span><span className="flex items-center gap-1"><BellRing size={12} className="text-gold-300" /> Lehenga-match in 24–48H</span>
+            <span className="text-brand-300">•</span><span className="flex items-center gap-1"><BellRing size={12} className="text-gold-300" /> Lehenga-match made in 3-5 days</span>
           </div>
         </div>
       </header>
@@ -156,7 +196,14 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
               <div><h2 className="text-lg font-extrabold">Choose your location</h2><p className="text-sm text-neutral-500">We deliver from the nearest hub to you.</p></div>
               <button onClick={() => setLocOpen(false)} aria-label="Close location picker" className="p-2 rounded-full hover:bg-neutral-100"><X size={19} /></button>
             </div>
-            <label className="block mt-4 text-xs font-bold text-neutral-600" htmlFor="pincode">PINCODE</label>
+            <button onClick={useMyLocation} disabled={locBusy} className="mt-4 w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-brand-700 text-white text-sm font-extrabold hover:bg-brand-800 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+              {locBusy ? <Loader2 size={17} className="animate-spin" /> : <LocateFixed size={17} className="text-gold-300" />}
+              {locBusy ? t(lang, 'locating') : t(lang, 'useMyLocation')}
+            </button>
+            {locMsg && <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2 mt-2 animate-rise" role="status">{locMsg}</p>}
+            {locErr && <p className="text-xs font-bold text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2 mt-2 animate-rise" role="alert">{locErr}</p>}
+            <div className="flex items-center gap-3 my-3" aria-hidden><span className="flex-1 h-px bg-neutral-200" /><span className="text-[11px] font-bold text-neutral-400">OR ENTER PINCODE</span><span className="flex-1 h-px bg-neutral-200" /></div>
+            <label className="block text-xs font-bold text-neutral-600" htmlFor="pincode">PINCODE</label>
             <div className="flex gap-2 mt-1">
               <input id="pincode" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" placeholder="e.g. 244001"
                 className="flex-1 border rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-600" />
