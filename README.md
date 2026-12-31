@@ -1,1 +1,85 @@
-# kadhe-wala-f
+# Khanak — "Blinkit for Kade, Kangan & Bangles"
+
+A production-ready, full-stack quick-commerce web app for bangles — modelled on the
+Blinkit UX: sticky location header, debounced instant search, dense product grid,
+ADD→stepper morph, slide-over cart, floating cart pill and live order tracking —
+with Khanak's own bridal identity (deep maroon + antique gold, **not** Blinkit's
+yellow/green palette) and the domain features from the bridal/Firozabad-karkhana
+concept: **lehenga photo shade-matching**, **engraved velvet boxes**, and a
+**Boutique B2B sample/karkhana mode**.
+
+## Run it
+
+```bash
+npm install        # or: pnpm install
+cp .env.example .env.local   # optional — app runs fully without any keys
+npm run dev        # http://localhost:3000  (binds 0.0.0.0 for previews)
+```
+
+Production:
+
+```bash
+npm run build
+npm run start
+```
+
+## Deploy
+
+- **Vercel:** import this GitHub repo (`techstudio-88/kadhe-wala-f`) — `vercel.json`
+  is included (framework `nextjs`). This repo's branch deployment uses the
+  `arena/*` branch; merge to `main` for the production deployment.
+- **Supabase (optional but recommended):** run [`supabase/schema.sql`](supabase/schema.sql)
+  in the SQL editor of your project, then set these env vars in Vercel
+  (Project → Settings → Environment Variables) and locally in `.env.local`:
+
+  ```
+  NEXT_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY=<publishable/anon key>
+  SUPABASE_SERVICE_ROLE_KEY=<service role key, server-only>
+  ```
+
+  With those set, `POST /api/orders` and `POST /api/samples` also mirror rows
+  into `khanak_orders` / `khanak_sample_requests`. Without them everything
+  still works: cart/orders/addresses persist in `localStorage`
+  (key `khanak-store-v1`) and the APIs keep an in-memory book.
+
+## Features (all buttons work — no dead ends)
+
+| Area | What's implemented |
+|---|---|
+| Header | Sticky maroon header: logo, live location ("Deliver in 12–20 mins", editable pincode/city picker with 8 hub cities), instant search with debounced-style suggestion dropdown + trending chips + voice search (Web Speech API) + photo-match shortcut, Boutique toggle, Account, cart pill with live count/total |
+| Category rail | Horizontal scrollable rail (All, Bridal Sets, Kade, Kangan, Glass, Lehenga-Match Custom, Velvet Boxes, Daily, Festive, Gifting) with icons and active gold underline |
+| Hero & promos | "Lehenga Shade Match in 24H", "Firozabad Karkhana Direct", "Velvet Box + Engraving" banners — all clickable |
+| Product grid | Blinkit density: 2-col mobile → 6-col desktop, square SVG product art (zero broken images), ETA badge (`15 MINS` / `CUSTOM 48H`), rating, pack, per-card size selector (2-2…2-10), MRP strike-off, % OFF, ADD button morphing into `[- n +]` stepper, wishlist hearts |
+| Velvet-box personalisation | On eligible items: bride name, wedding date, groom/family note, box colour, size → +₹299 engraving, live plate preview, shown in cart & order receipt |
+| Lehenga shade-match | Upload/drag-drop outfit photo → real dominant colours extracted **locally in the browser via canvas** (no hardcoded palettes; photo never leaves the device) → pick shade, style (glass/kada/kangan/bridal), size → custom-priced set added to cart + server-ranked close matches from `/api/shade-match` |
+| Cart drawer | Slide-over with per-line engraving summaries, free-delivery progress (₹499), handling (free ≥ ₹999), working promos **BRIDE10** (10% ≤ ₹300, min ₹999), **FIRST50** (₹50 off ≥ ₹499), **FESTIVE15** (15% ≤ ₹350, min ₹1,499), bill breakup, name/mobile/address/payment (UPI/COD/Card) checkout with validation |
+| Orders & tracking | Confirmation screen → account view with live timeline (Confirmed → Hub Packed → Rider Assigned → Out for Delivery → Delivered; demo timing accelerated, labelled as such), 1-tap reorder, saved sizes profile, addresses CRUD, profile edit |
+| Boutique B2B mode | Switchable mode: sample packs (orderable into cart), unit-vs-box economics calculator with tiered karkhana pricing & margin table, bulk-inquiry form → `/api/samples` with a reference ID |
+| APIs | `GET /api/products?category=&q=&mode=`, `POST/GET /api/orders`, `POST /api/shade-match`, `POST/GET /api/samples` — all input validated with Zod, Indian phone/pincode rules enforced server-side |
+| A11y & polish | Keyboard-focus rings, Esc-to-close dialogs, aria labels/live regions, `en-IN` ₹ formatting, marquee-free dense spacing, mobile-first responsive |
+
+## File structure
+
+```
+app/
+  layout.tsx  page.tsx  globals.css
+  api/products/route.ts  api/orders/route.ts  api/shade-match/route.ts  api/samples/route.ts
+components/
+  Navbar.tsx  CategoryRail.tsx  ProductCard.tsx  ProductGrid.tsx
+  CartDrawer.tsx  ShadeMatchModal.tsx  PersonalizeModal.tsx
+  OrderModal.tsx  BoutiquePanel.tsx  BangleArt.tsx
+data/catalog.ts        # 24 products, promos, sample packs, cities/hubs
+store/cartStore.ts     # Zustand + localStorage persist (cart, orders, profile, addresses, location)
+lib/format.ts          # ₹ formatting, colour naming;  lib/supabase.ts (optional client)
+supabase/schema.sql    # tables + RLS demo policies
+```
+
+## Try the demo flow
+
+1. Pick **Moradabad 244001** (default) → search "red chudi" → ADD a set, change size.
+2. Tap **Personalise velvet box** on a bridal set → "Ananya Sharma", a wedding date → Add.
+3. Open cart → apply `BRIDE10` → checkout with a 10-digit mobile → **Place order**.
+4. Watch the live tracking timeline advance; reorder in 1 tap from Account.
+5. **Lehenga-Match**: upload any outfit photo (or a sample swatch) → pick shade + style → add custom set.
+6. **Boutique B2B**: drag the volume slider, order a Starter Sample Box, send a bulk inquiry.
