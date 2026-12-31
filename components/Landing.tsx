@@ -288,6 +288,7 @@ export default function Landing({ onStart, onMatch }: { onStart: () => void; onM
 
           <footer className="text-center text-[11px] text-neutral-400 mt-8 pb-2">
             khanak. — Firozabad karkhana direct · Made in Bharat · Glass/lac breakage par 7-day replacement · Free size exchange (2-2 → 2-10)
+            <span className="block mt-1.5">WhatsApp <a className="font-bold text-brand-700 underline underline-offset-2" href="https://wa.me/918859985492" target="_blank" rel="noreferrer">+91 88599 85492</a> · <a className="font-bold text-brand-700 underline underline-offset-2" href="mailto:techstudio7808@gmail.com">techstudio7808@gmail.com</a></span>
           </footer>
         </main>
       </div>

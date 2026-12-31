@@ -8,7 +8,7 @@ import { inr } from '@/lib/format';
 import BangleArt from './BangleArt';
 
 export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean; onClose: () => void; onPlaced: (o: Order) => void }) {
-  const items = useStore((s) => s.items); const promoCode = useStore((s) => s.promoCode);
+  const items = useStore((s) => s.items); const promoCode = useStore((s) => s.promoCode); const clientPromos = useStore((s) => s.clientPromos);
   const applyPromo = useStore((s) => s.applyPromo); const clearPromo = useStore((s) => s.clearPromo);
   const inc = useStore((s) => s.inc); const dec = useStore((s) => s.dec); const removeItem = useStore((s) => s.removeItem);
   const clearCart = useStore((s) => s.clearCart); const addOrder = useStore((s) => s.addOrder);
@@ -23,7 +23,7 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
   const [placeStep, setPlaceStep] = useState(0);
   const [proofOk, setProofOk] = useState(false); const [proofErr, setProofErr] = useState(false);
 
-  const totals = useMemo(() => cartTotals(items, promoCode), [items, promoCode]);
+  const totals = useMemo(() => cartTotals(items, promoCode, clientPromos), [items, promoCode, clientPromos]);
   const progress = Math.min(100, Math.round((totals.subtotal / FREE_DELIVERY_ABOVE) * 100));
   const selectedAddr = addresses.find((a) => a.id === addrId) || addresses[0];
 
@@ -219,7 +219,7 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
                       <button onClick={() => setPromoMsg(applyPromo(code))} className="px-4 py-2 rounded-xl bg-brand-700 text-white text-sm font-bold">Apply</button>
                     </div>
                     {promoMsg && <p className="text-xs mt-1.5 font-semibold text-brand-700" role="status">{promoMsg}</p>}
-                    <div className="flex flex-wrap gap-1.5 mt-2">{PROMOS.map((p) => <button key={p.code} onClick={() => { setCode(p.code); setPromoMsg(applyPromo(p.code)); }} className="text-[11px] font-bold px-2 py-1 rounded-md border border-dashed border-brand-300 text-brand-700 hover:bg-brand-50">{p.code} · {p.label}</button>)}</div>
+                    <div className="flex flex-wrap gap-1.5 mt-2">{clientPromos.map((p) => <button key={p.code} onClick={() => { setCode(p.code); setPromoMsg(applyPromo(p.code)); }} className="text-[11px] font-bold px-2 py-1 rounded-md border border-dashed border-brand-300 text-brand-700 hover:bg-brand-50">{p.code} · {p.label}</button>)}</div>
                   </>
                 )}
               </div>

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { Camera, ClipboardList, Gift, LayoutGrid, LayoutDashboard, ShoppingCart, Sparkles, Store } from 'lucide-react';
 import MobileTabBar from '@/components/MobileTabBar';
@@ -10,8 +11,9 @@ import { cartTotals } from '@/store/cartStore';
  *  Khanak maroon identity + cart count in sync. */
 export default function SiteHeader() {
   const pathname = usePathname();
-  const items = useStore((s) => s.items); const promoCode = useStore((s) => s.promoCode);
-  const totals = cartTotals(items, promoCode);
+  const items = useStore((s) => s.items); const promoCode = useStore((s) => s.promoCode); const clientPromos = useStore((s) => s.clientPromos);
+  const totals = cartTotals(items, promoCode, clientPromos);
+  useEffect(() => { useStore.getState().hydratePromos(); }, []);
   const links = [
     { href: '/shop', label: 'Shop', icon: <LayoutGrid size={15} /> },
     { href: '/gift-boxes', label: 'Gift Boxes', icon: <Gift size={15} /> },

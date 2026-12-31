@@ -13,7 +13,7 @@ export default function MobileTabBar({ onAccount }: { onAccount?: () => void }) 
     `flex flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-extrabold transition active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 rounded-lg ${active ? 'text-gold-300' : 'text-brand-100/75 hover:text-white'}`;
 
   return (
-    <nav aria-label="Mobile navigation" className="fixed bottom-0 inset-x-0 z-50 sm:hidden bg-brand-950/95 backdrop-blur border-t border-gold-400/25 shadow-[0_-6px_24px_rgba(0,0,0,.35)]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <nav aria-label="Mobile navigation" className="fixed bottom-0 inset-x-0 z-50 lg:hidden bg-brand-950/95 backdrop-blur border-t border-gold-400/25 shadow-[0_-6px_24px_rgba(0,0,0,.35)]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="grid grid-cols-5 h-16 px-1">
         <Link href="/" className={item(pathname === '/')} aria-current={pathname === '/' ? 'page' : undefined}><Home size={21} />Home</Link>
         <Link href="/shop" className={item(isActive('/shop', ['/product/', '/cart', '/checkout']))} aria-current={isActive('/shop') ? 'page' : undefined}><ShoppingBag size={21} />Shop</Link>

@@ -1,4 +1,5 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BellRing, Camera, ChevronDown, Globe, Loader2, LocateFixed, MapPin, Mic, Search, ShoppingCart, Store, User, X, Check, Bike } from 'lucide-react';
 import { primeMedia } from '@/lib/geo';
@@ -25,7 +26,9 @@ function Logo() {
 
 export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onOpenCart: () => void; onOpenAccount: () => void; onOpenShade: () => void }) {
   const location = useStore((s) => s.location); const setLocation = useStore((s) => s.setLocation);
-  const items = useStore((s) => s.items); const promoCode = useStore((s) => s.promoCode);
+  const announcement = useStore((s) => s.announcement);
+  const router = useRouter();
+  const items = useStore((s) => s.items); const promoCode = useStore((s) => s.promoCode); const clientPromos = useStore((s) => s.clientPromos);
   const query = useStore((s) => s.query); const setQuery = useStore((s) => s.setQuery);
   const setCategory = useStore((s) => s.setCategory); const mode = useStore((s) => s.mode); const setMode = useStore((s) => s.setMode);
   const lang = useStore((s) => s.lang); const setLang = useStore((s) => s.setLang);
@@ -37,7 +40,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
   const [listening, setListening] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const cartBump = useStore((s) => s.cartBump);
-  const totals = cartTotals(items, promoCode);
+  const totals = cartTotals(items, promoCode, clientPromos);
 
   useEffect(() => { setPin(location.pincode); }, [location.pincode, locOpen]);
 
@@ -45,7 +48,14 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
     ? PRODUCTS.filter((p) => (p.name + ' ' + p.pack + ' ' + p.category).toLowerCase().includes(query.toLowerCase())).slice(0, 6)
     : [];
 
-  const goSearch = (q: string) => { setQuery(q); setSearchFocus(false); setMode('instant'); document.getElementById('grid')?.scrollIntoView({ behavior: 'smooth' }); };
+  const goSearch = (q: string) => {
+    const term = q.trim();
+    setSearchFocus(false); setMode('instant'); setQuery('');
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    router.push(term ? `/shop?q=${encodeURIComponent(term)}` : '/shop');
+  };
+
+  useEffect(() => { useStore.getState().hydratePromos(); fetch('/api/announcement').then((r) => r.json()).then((d) => { if (typeof d.text === 'string') useStore.getState().setAnnouncement(d.text); }).catch(() => {}); }, []);
 
   const voice = () => {
     // Mic permission is asked contextually — right now, at tap time.
@@ -55,7 +65,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
     try {
       const rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = false;
       setListening(true);
-      rec.onresult = (e: any) => { const t = e.results[0][0].transcript; setQuery(t); setListening(false); };
+      rec.onresult = (e: any) => { const t = e.results[0][0].transcript; goSearch(t); setListening(false); };
       rec.onend = () => setListening(false); rec.onerror = () => setListening(false);
       rec.start();
     } catch { setListening(false); }
@@ -126,7 +136,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
                 <span className="flex-1 min-w-0"><span className="block text-sm font-semibold truncate">{p.name}</span><span className="block text-xs text-neutral-500">{p.pack} · {p.etaLabel}</span></span>
                 <span className="text-sm font-bold">{inr(p.price)}</span>
               </button>
-            )) : <p className="px-4 py-3 text-sm text-neutral-500">No instant matches for “{query}” — press Enter to browse, or use photo-match.</p>
+            )) : <p className="px-4 py-3 text-sm text-neutral-500">No matches for “{query}” — press Enter to see related results, or try photo-match.</p>
           ) : (
             <div className="p-3">
               <p className="text-[11px] font-extrabold tracking-wider text-neutral-400 uppercase mb-2">Trending in your city</p>
@@ -185,7 +195,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
         </div>
         <div className="bg-brand-950/60 text-brand-100 text-[11px]">
           <div className="max-w-7xl mx-auto px-3 sm:px-4 py-1.5 flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
-            <span className="flex items-center gap-1.5 font-semibold"><Bike size={13} className="text-gold-300" /> {location.hub} is packing now</span>
+            <span className="flex items-center gap-1.5 font-semibold"><Bike size={13} className="text-gold-300" /> {announcement ? announcement : `${location.hub} is packing now`}</span>
             <span className="text-brand-300">•</span><span>Live from Firozabad karkhana batches</span>
             <span className="text-brand-300">•</span><span>Free delivery over ₹499</span>
             <span className="text-brand-300">•</span><span className="flex items-center gap-1"><BellRing size={12} className="text-gold-300" /> Lehenga-match made in 3-5 days</span>

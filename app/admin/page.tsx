@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Ban, Download, Eye, EyeOff, History, IndianRupee, LifeBuoy, Lock, LogOut, Package, Pause, Play, RefreshCcw, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Star, Store, TrendingUp, Truck, UserCheck, Users, X } from 'lucide-react';
+import { Ban, Download, Eye, EyeOff, History, IndianRupee, LifeBuoy, Lock, LogOut, Megaphone, Percent, Package, Pause, Play, RefreshCcw, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Star, Store, TrendingUp, Truck, UserCheck, Users, X } from 'lucide-react';
 import type { AdminRole } from '@/lib/adminGuard';
 import ToastViewport from '@/components/ToastViewport';
 import OrderTimeline from '@/components/OrderTimeline';
@@ -18,7 +18,7 @@ type SellerRow = { id: string; businessType: string; businessName: string; owner
 type AuditRow = { id: string; ts: number; role: string; action: string; target: string; detail: string };
 
 const ORDER_STATUSES = ['CONFIRMED', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];
-type TabId = 'overview' | 'orders' | 'customers' | 'products' | 'matches' | 'sellers' | 'support';
+type TabId = 'overview' | 'orders' | 'customers' | 'products' | 'matches' | 'sellers' | 'support' | 'coupons';
 
 const fmtK = (v: number) => v >= 100000 ? `₹${(v / 100000).toFixed(1)}L` : v >= 1000 ? `₹${(v / 1000).toFixed(1)}k` : inr(v);
 const dayStart = (ts: number) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -36,6 +36,10 @@ export default function AdminPage() {
   const [role, setRole] = useState<AdminRole>('super');
   const [sellers, setSellers] = useState<SellerRow[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
+  const [coupons, setCoupons] = useState<any[]>([]);
+  const [annText, setAnnText] = useState('');
+  const [annBusy, setAnnBusy] = useState(false);
+  const [cForm, setCForm] = useState({ code: '', label: '', kind: 'pct', value: '10', min: '999', cap: '' });
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -62,7 +66,7 @@ export default function AdminPage() {
   const loadAll = useCallback(async () => {
     setLoading(true); setErr('');
     try {
-      const [o, m, t, c, p, sl, au] = await Promise.all([
+      const [o, m, t, c, p, sl, au, cp] = await Promise.all([
         api('/api/admin/orders').catch(() => ({ orders: [] })),
         api('/api/admin/match-requests').catch(() => ({ requests: [] })),
         api('/api/admin/support').catch(() => ({ tickets: [] })),
@@ -70,6 +74,7 @@ export default function AdminPage() {
         api('/api/admin/products').catch(() => ({ flags: {} })),
         api('/api/seller-applications').catch(() => ({ applications: [] })),
         api('/api/admin/audit').catch(() => ({ entries: [] })),
+        api('/api/admin/coupons').catch(() => ({ promos: [] })),
       ]);
       const remote: OrderRow[] = o.orders || [];
       const byId = new Map<string, OrderRow>();
@@ -81,6 +86,8 @@ export default function AdminPage() {
       setTickets(t.tickets || []);
       setSellers(sl.applications || []);
       setAudit(au.entries || []);
+      setCoupons(cp.promos || []);
+      fetch('/api/announcement').then((r) => r.json()).then((d) => { if (typeof d.text === 'string') setAnnText(d.text); }).catch(() => {});
       if (p.flags) { setFlags(p.flags); hydrateProductFlags(p.flags); }
 
       // Customers: aggregate from merged orders, overlay server control book.
@@ -125,7 +132,7 @@ export default function AdminPage() {
   }, [unlocked, pin]);
 
   const allowed: TabId[] = role === 'super'
-    ? ['overview', 'orders', 'customers', 'products', 'matches', 'sellers', 'support']
+    ? ['overview', 'orders', 'customers', 'products', 'matches', 'sellers', 'support', 'coupons']
     : role === 'orders'
       ? ['overview', 'orders']
       : ['overview', 'matches', 'sellers', 'support'];
@@ -283,6 +290,48 @@ export default function AdminPage() {
     );
   }
 
+
+  const saveCoupon = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      const d = await api('/api/admin/coupons', { method: 'POST', body: JSON.stringify({ code: cForm.code, label: cForm.label, kind: cForm.kind, value: Number(cForm.value), min: Number(cForm.min || 0), cap: cForm.cap ? Number(cForm.cap) : undefined }) });
+      setCoupons(d.promos || []);
+      setCForm({ code: '', label: '', kind: 'pct', value: '10', min: '999', cap: '' });
+      pushToast(`Coupon ${cForm.code.toUpperCase()} live ho gaya 🎉`, 'ok');
+    } catch (err: any) { pushToast(err?.message || 'Coupon save nahi hua.', 'err'); }
+  };
+  const removeCoupon = async (code: string) => {
+    try {
+      const d = await api(`/api/admin/coupons?code=${encodeURIComponent(code)}`, { method: 'DELETE' });
+      setCoupons(d.promos || []);
+      pushToast(`Coupon ${code} hata diya gaya.`, 'ok');
+    } catch (err: any) { pushToast(err?.message || 'Coupon delete nahi hua.', 'err'); }
+  };
+  const publishAnnouncement = async (text: string) => {
+    setAnnBusy(true);
+    try {
+      await api('/api/admin/announcement', { method: 'POST', body: JSON.stringify({ text }) });
+      setAnnText(text);
+      pushToast(text ? 'Announcement sabko dikhne lagi 📣' : 'Announcement hata di gayi.', 'ok');
+    } catch (err: any) { pushToast(err?.message || 'Publish nahi hua.', 'err'); } finally { setAnnBusy(false); }
+  };
+  const downloadCsv = (rows: string[][], name: string) => {
+    const csv = rows.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const exportCustomersCsv = () => downloadCsv([
+    ['Name', 'Phone', 'Email', 'Status', 'Orders', 'Total Spent (Rs)', 'First Order', 'Last Order'],
+    ...customers.map((c) => [c.name || '', c.phone, c.email || '', c.status, String(c.ordersCount), String(c.totalSpent), new Date(c.firstAt).toLocaleDateString('en-IN'), new Date(c.lastAt).toLocaleDateString('en-IN')]),
+  ], 'khanak-customers');
+  const exportProductsCsv = () => downloadCsv([
+    ['ID', 'Name', 'Category', 'Pack', 'Live Price (Rs)', 'Live MRP (Rs)', 'Status', 'Featured'],
+    ...PRODUCTS.map((p) => { const f = flags[p.id] || {}; return [p.id, p.name, p.category, p.pack, String(f.price ?? p.price), String(p.mrp ?? ''), f.active === false ? 'Hidden' : 'Live', f.featured ? 'Yes' : '']; }),
+  ], 'khanak-products');
+
   const selCls = 'border rounded-lg px-2 py-1.5 text-xs font-extrabold bg-white outline-none focus:ring-2 focus:ring-brand-600';
   const allTabs: { id: TabId; label: string; icon: ReactNode; badge?: number }[] = [
     { id: 'overview', label: 'Overview', icon: <TrendingUp size={15} /> },
@@ -292,6 +341,7 @@ export default function AdminPage() {
     { id: 'matches', label: 'Shade-Match Requests', icon: <Sparkles size={15} />, badge: matches.filter((m) => m.status === 'PENDING').length || undefined },
     { id: 'sellers', label: 'Seller Applications', icon: <Store size={15} />, badge: sellers.filter((x) => x.status === 'PENDING').length || undefined },
     { id: 'support', label: 'Support Tickets', icon: <LifeBuoy size={15} />, badge: tickets.filter((x) => x.status === 'OPEN').length || undefined },
+    { id: 'coupons', label: 'Coupons & Offers', icon: <Percent size={15} /> },
   ];
   const tabs = allTabs.filter((x) => allowed.includes(x.id));
 
@@ -326,6 +376,19 @@ export default function AdminPage() {
         {/* ── OVERVIEW ─────────────────────────────────────────────── */}
         {tab === 'overview' && (
           <section className="mt-4" aria-label="Overview">
+            {role === 'super' && (
+              <div className="bg-gradient-to-r from-brand-950 to-brand-800 text-white rounded-3xl p-4 shadow-card mb-2.5 animate-rise" aria-label="Store announcement">
+                <p className="font-extrabold text-sm flex items-center gap-1.5"><Megaphone size={15} className="text-gold-300" /> Store Announcement Bar</p>
+                <p className="text-[11px] text-brand-100/70 mt-1">Ye text home page ke top marquee par sabko dikhega. Blank chhodo to default messages (hub packing, offers) chalte rahenge.</p>
+                <div className="flex flex-wrap gap-2 mt-3">
+                  <input value={annText} onChange={(e) => setAnnText(e.target.value)} maxLength={200} placeholder="e.g. Shaadi season sale — BRIDE10 par extra 10% OFF, aaj hi order karo!" aria-label="Announcement text" className="flex-1 min-w-[220px] rounded-xl px-3 py-2.5 text-sm text-neutral-900 outline-none focus:ring-2 focus:ring-gold-300" />
+                  <button onClick={() => publishAnnouncement(annText)} disabled={annBusy} className="px-4 py-2.5 rounded-xl bg-gold-400 text-brand-950 text-xs font-extrabold hover:bg-gold-300 active:scale-95 transition disabled:opacity-50">Publish</button>
+                  <button onClick={() => publishAnnouncement('')} disabled={annBusy} className="px-4 py-2.5 rounded-xl border border-white/40 text-xs font-extrabold hover:bg-white/10 active:scale-95 transition disabled:opacity-50">Clear</button>
+                </div>
+              </div>
+            )}
+
+
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
               {[
                 { label: "Today's Revenue", value: inr(todayRevenue), sub: `${orders.filter((o) => o.createdAt >= dayStart(Date.now()) && o.status !== 'CANCELLED').length} orders today`, icon: <IndianRupee size={19} />, tint: 'from-emerald-500 to-emerald-700' },
@@ -508,6 +571,7 @@ export default function AdminPage() {
               <div className="bg-red-50 border border-red-200 rounded-2xl p-3.5 text-xs leading-relaxed"><b className="flex items-center gap-1.5"><Ban size={14} /> Block Customer</b><span className="text-neutral-600">Sign-in is refused entirely. Use only when necessary — access can be restored at any time.</span></div>
             </div>
 
+            <div className="flex justify-end mb-2.5"><button onClick={exportCustomersCsv} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-700 text-white text-xs font-extrabold hover:bg-brand-800 active:scale-95 transition"><Download size={13} /> Export Customers (CSV)</button></div>
             <div className="bg-white border border-dashed border-brand-300 rounded-2xl p-3.5 mb-3 flex flex-wrap items-center gap-2">
               <p className="text-xs font-extrabold text-brand-800 w-full sm:w-auto">Restrict a customer before their first order:</p>
               <input value={prePhone} onChange={(e) => setPrePhone(e.target.value)} inputMode="tel" placeholder="10-digit mobile number" aria-label="Customer mobile number" className="border rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-600 flex-1 min-w-[150px]" />
@@ -550,6 +614,7 @@ export default function AdminPage() {
         {/* ── PRODUCTS ─────────────────────────────────────────────── */}
         {tab === 'products' && (
           <section className="mt-4" aria-label="Products">
+            <div className="flex justify-end mb-2.5"><button onClick={exportProductsCsv} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-700 text-white text-xs font-extrabold hover:bg-brand-800 active:scale-95 transition"><Download size={13} /> Export Products (CSV)</button></div>
             <p className="text-xs text-neutral-500 mb-3 leading-relaxed">Control which items are <b>featured</b> (pinned to the top of their category), which are <b>hidden</b> from the store, and live price/stock. Changes apply instantly for all visitors. <b>{PRODUCTS.filter((p) => flags[p.id]?.active !== false).length} live</b> · <b>{PRODUCTS.filter((p) => flags[p.id]?.active === false).length} hidden</b> · <b>{PRODUCTS.filter((p) => flags[p.id]?.featured).length} featured</b>.</p>
             <div className="space-y-2">
               {PRODUCTS.map((p) => {
@@ -642,6 +707,59 @@ export default function AdminPage() {
                 </div>
               </article>
             ))}
+          </section>
+        )}
+
+        {/* ── COUPONS ──────────────────────────────────────────────── */}
+        {tab === 'coupons' && (
+          <section className="mt-4" aria-label="Coupons">
+            <form onSubmit={saveCoupon} className="bg-white border border-brand-100 rounded-3xl p-4 shadow-card animate-rise">
+              <h3 className="font-extrabold text-sm flex items-center gap-1.5"><Percent size={15} className="text-brand-600" /> Naya Coupon Banao</h3>
+              <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">Coupon banate hi live ho jata hai — customers checkout par laga sakte hain. Same code dubara save karne se purana coupon update ho jata hai.</p>
+              <div className="grid sm:grid-cols-3 gap-2.5 mt-3">
+                <label className="text-[11px] font-extrabold text-neutral-400">CODE
+                  <input value={cForm.code} onChange={(e) => setCForm({ ...cForm, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} required maxLength={16} placeholder="e.g. DIWALI20" aria-label="Coupon code" className={`${selCls} block w-full mt-1`} />
+                </label>
+                <label className="text-[11px] font-extrabold text-neutral-400">LABEL (customer ko dikhega)
+                  <input value={cForm.label} onChange={(e) => setCForm({ ...cForm, label: e.target.value })} required maxLength={80} placeholder="e.g. 20% off festive orders" aria-label="Coupon label" className={`${selCls} block w-full mt-1`} />
+                </label>
+                <label className="text-[11px] font-extrabold text-neutral-400">TYPE
+                  <select value={cForm.kind} onChange={(e) => setCForm({ ...cForm, kind: e.target.value })} aria-label="Coupon type" className={`${selCls} block w-full mt-1`}>
+                    <option value="pct">Percent off (%)</option>
+                    <option value="flat">Flat off (₹)</option>
+                  </select>
+                </label>
+                <label className="text-[11px] font-extrabold text-neutral-400">VALUE {cForm.kind === 'pct' ? '(% mein)' : '(₹ mein)'}
+                  <input type="number" min={1} max={cForm.kind === 'pct' ? 90 : 100000} value={cForm.value} onChange={(e) => setCForm({ ...cForm, value: e.target.value })} required aria-label="Coupon value" className={`${selCls} block w-full mt-1`} />
+                </label>
+                <label className="text-[11px] font-extrabold text-neutral-400">MINIMUM ORDER (₹)
+                  <input type="number" min={0} value={cForm.min} onChange={(e) => setCForm({ ...cForm, min: e.target.value })} aria-label="Minimum order amount" className={`${selCls} block w-full mt-1`} />
+                </label>
+                <label className="text-[11px] font-extrabold text-neutral-400">MAX DISCOUNT (₹) — % coupons ke liye
+                  <input type="number" min={0} value={cForm.cap} onChange={(e) => setCForm({ ...cForm, cap: e.target.value })} placeholder="Optional" aria-label="Maximum discount cap" className={`${selCls} block w-full mt-1`} />
+                </label>
+              </div>
+              <button type="submit" className="mt-3.5 flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold hover:bg-brand-800 active:scale-95 transition"><Percent size={13} /> Coupon Live Karo</button>
+            </form>
+
+            <div className="mt-2.5 space-y-2.5">
+              {coupons.length === 0 && !loading && <Empty text="Abhi koi coupon live nahi hai. Upar se pehla coupon banao." />}
+              {coupons.map((cp: any) => (
+                <article key={cp.code} className="bg-white border border-brand-100 rounded-2xl p-3.5 shadow-card flex flex-wrap items-center gap-3 animate-rise">
+                  <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-gold-400 to-brand-600 text-white grid place-items-center shrink-0"><Percent size={18} /></span>
+                  <div className="flex-1 min-w-[180px]">
+                    <p className="font-extrabold text-sm flex flex-wrap items-center gap-1.5">{cp.code}
+                      <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-300">LIVE</span>
+                      <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200">{cp.kind === 'pct' ? `${cp.value}% OFF` : `₹${cp.value} OFF`}</span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cream text-neutral-500 border border-brand-100">min ₹{Number(cp.min || 0).toLocaleString('en-IN')}</span>
+                      {cp.cap ? <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cream text-neutral-500 border border-brand-100">max ₹{Number(cp.cap).toLocaleString('en-IN')}</span> : null}
+                    </p>
+                    <p className="text-[11px] text-neutral-400 mt-0.5">{cp.label}</p>
+                  </div>
+                  <button onClick={() => removeCoupon(cp.code)} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-red-500 text-red-600 text-xs font-extrabold hover:bg-red-50 active:scale-95 transition"><X size={13} /> Hatao</button>
+                </article>
+              ))}
+            </div>
           </section>
         )}
 
