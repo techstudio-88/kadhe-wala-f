@@ -50,3 +50,10 @@ input[type='range'] { cursor: pointer; }
 
 /* Hide number-input spinners in the B2B calculator */
 input[type='number']::-webkit-outer-spin-button, input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Phones have no cursor — taps must FEEL animated too */
+button, a, [role='button'] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (hover: none) {
+  button:active, a:active { scale: .96; }
+  .group:active { scale: .99; }
+}

@@ -80,6 +80,31 @@ lib/format.ts          # ₹ formatting, colour naming;  lib/supabase.ts (option
 supabase/schema.sql    # tables + RLS demo policies
 ```
 
+
+## v3 — timeline honesty, onboarding, proofing & B2B depth
+
+- **No fake 15-minute promise.** UI/motion borrows Blinkit's polish, but delivery is
+  Amazon-style: ready sets arrive in **2–4 days** (`2-3 DAYS` badges, distance-based
+  ETA), custom shade-matches are `MADE IN 3-5 DAYS`. Tracking: Confirmed → Packed →
+  Shipped → Out for Delivery → Delivered.
+- **5-second logo splash** — rings self-draw, letters stagger, shine sweep, tagline,
+  full-duration progress bar (tap to skip).
+- **First-run onboarding (before login):** pick from 11 languages (default **English**),
+  then optional permission priming — Location (nearest hub + ETA), Microphone (voice
+  search), Camera (lehenga photo match). Shown once (`langChosen` persisted).
+- **Shade-match finishes:** Matte Gold / Antique Oxidised / Glass-Lac (with price deltas),
+  stored per cart line with the outfit photo thumbnail.
+- **Checkout proofing:** a dashed "Proof check" card shows the photo thumb, finish and
+  the *exact* engraving spelling (bride name + formatted wedding date + box colour);
+  order placement requires ticking the confirmation — fewer returns.
+- **Trust layer:** explicit 7-day breakage/replacement guarantee for glass/lac in cart
+  and on glass/bridal/festive cards; COD (≤ ₹49,999) / UPI readiness notes; wedding
+  orders tagged in Account with 1-tap "Reorder matching sets" for bridesmaids/family.
+- **B2B depth:** MOQ tier table (₹129 → ₹62/piece, highlights your calculator selection),
+  sample-pack vs per-piece rate comparison, and one-tap WhatsApp inquiry export
+  (plus copy + .txt download) from the bulk form.
+- **Touch-first motion:** tap feedback (`:active` scale) everywhere — phones have no cursor.
+
 ## Try the demo flow
 
 1. Pick **Moradabad 244001** (default) → search "red chudi" → ADD a set, change size.

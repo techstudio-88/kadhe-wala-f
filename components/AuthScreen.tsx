@@ -31,9 +31,9 @@ export default function AuthScreen({ lang, setLang, onAuthed, onGuest, onOpenSha
   };
 
   const slides: OfferSlide[] = [
-    { id: 'shade', eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'), cta: t(lang, 'hero1c'), cls: 'from-brand-900 via-brand-700 to-brand-500', icon: 'camera', onClick: onOpenShade },
-    { id: 'karkhana', eyebrow: 'Firozabad Direct', title: t(lang, 'hero2t'), sub: t(lang, 'hero2s'), cta: t(lang, 'hero2c'), cls: 'from-emerald-950 via-emerald-800 to-emerald-600', icon: 'factory', onClick: onGuest },
-    { id: 'box', eyebrow: 'Bridal Keepsake', title: t(lang, 'hero3t'), sub: t(lang, 'hero3s'), cta: t(lang, 'hero3c'), cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'gift', onClick: onGuest },
+    { id: 'shade', eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'), cta: t(lang, 'hero1c'), cls: 'from-violet-700 via-purple-600 to-fuchsia-500', icon: 'camera', onClick: onOpenShade },
+    { id: 'karkhana', eyebrow: 'Firozabad Direct', title: t(lang, 'hero2t'), sub: t(lang, 'hero2s'), cta: t(lang, 'hero2c'), cls: 'from-teal-600 via-emerald-600 to-green-500', icon: 'factory', onClick: onGuest },
+    { id: 'box', eyebrow: 'Bridal Keepsake', title: t(lang, 'hero3t'), sub: t(lang, 'hero3s'), cta: t(lang, 'hero3c'), cls: 'from-orange-600 via-amber-600 to-yellow-500', icon: 'gift', onClick: onGuest },
   ];
 
   const field = 'w-full border rounded-xl pl-10 pr-3 py-3 text-sm bg-white outline-none focus:ring-2 focus:ring-brand-600 placeholder:text-neutral-400';
@@ -73,7 +73,7 @@ export default function AuthScreen({ lang, setLang, onAuthed, onGuest, onOpenSha
           </div>
 
           <h2 className="text-2xl sm:text-4xl font-black leading-tight mt-6 animate-rise" style={{ animationDelay: '120ms' }}>
-            {t(lang, 'welcome')}{email ? `, ${email.split('@')[0]}` : ''}! <span className="text-gold-300">Kade, kangan aur chudi</span> — ab minutes mein.
+            {t(lang, 'welcome')}{email ? `, ${email.split('@')[0]}` : ''}! <span className="text-gold-300">Kade, kangan aur chudi</span> — ab poore Bharat mein, ghar baithe.
           </h2>
           <p className="text-sm text-brand-100 mt-2 max-w-md animate-rise" style={{ animationDelay: '220ms' }}>
             Firozabad karkhana se seedha tumhare haath tak. Lehenga-match custom sets, engraved velvet boxes aur instant hub delivery.

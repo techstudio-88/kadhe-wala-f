@@ -21,12 +21,13 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
   const [addrId, setAddrId] = useState(addresses[0]?.id || ''); const [payment, setPayment] = useState('UPI');
   const [err, setErr] = useState(''); const [placing, setPlacing] = useState(false); const [placed, setPlaced] = useState<Order | null>(null);
   const [placeStep, setPlaceStep] = useState(0);
+  const [proofOk, setProofOk] = useState(false); const [proofErr, setProofErr] = useState(false);
 
   const totals = useMemo(() => cartTotals(items, promoCode), [items, promoCode]);
   const progress = Math.min(100, Math.round((totals.subtotal / FREE_DELIVERY_ABOVE) * 100));
   const selectedAddr = addresses.find((a) => a.id === addrId) || addresses[0];
 
-  useEffect(() => { if (open) { setName(profile.name); setPhone(profile.phone); if (!addrId && addresses[0]) setAddrId(addresses[0].id); } }, [open]); // eslint-disable-line
+  useEffect(() => { if (open) { setName(profile.name); setPhone(profile.phone); setProofOk(false); setProofErr(false); if (!addrId && addresses[0]) setAddrId(addresses[0].id); } }, [open]); // eslint-disable-line
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     if (open) document.addEventListener('keydown', onKey);
@@ -49,6 +50,7 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
     if (name.trim().length < 2) return setErr('Please enter your full name.');
     if (!/^[6-9]\d{9}$/.test(phone.replace(/\s/g, ''))) return setErr('Enter a valid 10-digit Indian mobile number.');
     if (!selectedAddr) return setErr('Add a delivery address from Account first.');
+    if (items.some((i) => i.custom || i.personalisation) && !proofOk) { setProofErr(true); return setErr('Proof confirm karo — photo, finish aur engraving spelling check karke checkbox tick karo.'); }
     setPlacing(true); setPlaceStep(0);
     const stepTimer = setInterval(() => setPlaceStep((s) => Math.min(2, s + 1)), 650);
     const hasCustom = items.some((i) => !i.instant);
@@ -58,7 +60,7 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
       promoCode, deliveryFee: totals.deliveryFee, handlingFee: totals.handlingFee, engravingFee: totals.engravingFee,
       total: totals.total, name: name.trim(), phone: phone.replace(/\s/g, ''),
       address: selectedAddr.line, pincode: selectedAddr.pincode, city: selectedAddr.city,
-      payment, etaLabel: hasCustom ? 'Custom · 24–48 hrs' : `Deliver in ${location.eta}`,
+      payment, etaLabel: hasCustom ? 'Made to order · arrives in 4-6 days' : `Arriving in ${location.eta}`,
       hasCustom, createdAt: Date.now(), hub: location.hub,
     };
     try {
@@ -126,7 +128,7 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
             <div>
               <ShoppingBag size={52} className="mx-auto text-brand-200" />
               <h3 className="font-extrabold text-lg mt-3">Your cart is feeling light</h3>
-              <p className="text-sm text-neutral-500 mt-1">Add a kada, a chudi dozen or a bridal set —<br />instant delivery from your nearest hub.</p>
+              <p className="text-sm text-neutral-500 mt-1">Add a kada, a chudi dozen or a bridal set —<br />2-4 din mein delivery from your nearest hub.</p>
               <button onClick={onClose} className="mt-4 px-5 py-2.5 rounded-xl bg-brand-700 text-white font-bold text-sm">Browse bangles</button>
             </div>
           </div>
@@ -138,7 +140,7 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
                   ? <p className="text-xs font-bold text-emerald-700 flex items-center gap-1.5"><Truck size={14} /> You unlocked FREE delivery!</p>
                   : <p className="text-xs font-semibold text-neutral-600">Add <b className="text-brand-700">{inr(FREE_DELIVERY_ABOVE - totals.subtotal)}</b> more for FREE delivery</p>}
                 <div className="h-2 rounded-full bg-brand-50 mt-2 overflow-hidden"><div className="h-full bg-gradient-to-r from-gold-400 to-brand-600 transition-all" style={{ width: `${progress}%` }} /></div>
-                <p className="text-[11px] text-neutral-400 mt-1.5 flex items-center gap-1"><Bike size={12} /> Handling is free over ₹999 · dispatched in minutes from {location.hub}</p>
+                <p className="text-[11px] text-neutral-400 mt-1.5 flex items-center gap-1"><Bike size={12} /> Handling free over ₹999 · packed within 24 hrs at {location.hub} · arrives in 2-4 days</p>
               </div>
             </div>
 
@@ -151,7 +153,7 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
                   <div className="flex-1 min-w-0">
                     <p className="text-[13px] font-bold leading-tight line-clamp-2">{i.name}</p>
                     <p className="text-[11px] text-neutral-500">{i.pack} · Size <b>{i.size}</b> · {i.etaLabel}</p>
-                    {i.custom && <p className="text-[11px] font-semibold text-brand-700 flex items-center gap-1 mt-0.5"><span className="w-3 h-3 rounded-full border border-black/10 inline-block" style={{ background: i.custom.shadeCss }} /> {i.custom.shadeName} match · {i.custom.style}</p>}
+                    {i.custom && <p className="text-[11px] font-semibold text-brand-700 flex items-center gap-1 mt-0.5">{i.custom.photoThumb ? <img src={i.custom.photoThumb} alt="Outfit shade" className="w-5 h-5 rounded object-cover border border-black/10" /> : <span className="w-3 h-3 rounded-full border border-black/10 inline-block shrink-0" style={{ background: i.custom.shadeCss }} />} {i.custom.shadeName} match · {i.custom.style}{i.custom.finish ? ` · ${i.custom.finish}` : ''}</p>}
                     {i.personalisation && (
                       <p className="text-[11px] font-semibold text-gold-700 bg-gold-50 border border-gold-100 rounded-md px-1.5 py-0.5 mt-1 inline-flex items-center gap-1">
                         <Gift size={11} /> “{i.personalisation.brideName}”{i.personalisation.weddingDate ? ` · ${new Date(i.personalisation.weddingDate + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''} · +{inr(ENGRAVING_FEE)}
@@ -171,6 +173,36 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
                   </div>
                 </div>
               ))}
+
+              {items.some((i) => i.custom || i.personalisation) && (
+                <div className={`bg-white border-2 border-dashed rounded-2xl p-3 animate-rise ${proofErr && !proofOk ? 'border-red-400 bg-red-50/60' : 'border-gold-300'}`} aria-label="Proof check">
+                  <p className="text-sm font-extrabold flex items-center gap-1.5 text-gold-700"><ShieldCheck size={16} /> Proof check — pehle confirm, phir order</p>
+                  <p className="text-[11px] text-neutral-500 mt-0.5">Yehi photo, finish aur spelling karkhana ko jayegi — isiliye returns kam honge.</p>
+                  <ul className="mt-2 space-y-1.5 text-xs">
+                    {items.filter((i) => i.custom || i.personalisation).map((i) => (
+                      <li key={i.key} className="flex items-center gap-2 bg-cream border border-brand-100 rounded-xl px-2.5 py-2">
+                        {i.custom?.photoThumb
+                          ? <img src={i.custom.photoThumb} alt="Your outfit" className="w-9 h-9 rounded-lg object-cover shrink-0" />
+                          : <span className="w-9 h-9 rounded-lg grid place-items-center bg-brand-50 text-brand-600 shrink-0"><Gift size={16} /></span>}
+                        <span className="min-w-0">
+                          {i.custom && <span className="block font-bold">{i.custom.shadeName} · {i.custom.style}{i.custom.finish ? ` · ${i.custom.finish}` : ''} · Size {i.size}</span>}
+                          {i.personalisation && (
+                            <span className="block font-bold text-gold-700">
+                              Engraving: “{i.personalisation.brideName}”{i.personalisation.weddingDate ? ` · ${new Date(i.personalisation.weddingDate + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : ' · (no date)'} · {i.personalisation.boxColor || 'Velvet box'}
+                              {i.personalisation.groomNote ? <span className="block font-semibold text-neutral-500">Note: “{i.personalisation.groomNote}”</span> : null}
+                            </span>
+                          )}
+                          <span className="block text-neutral-400 truncate">{i.name} × {i.qty}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <label className={`mt-2.5 flex items-start gap-2 text-xs font-bold cursor-pointer ${proofErr && !proofOk ? 'text-red-600' : 'text-neutral-700'}`}>
+                    <input type="checkbox" checked={proofOk} onChange={(e) => { setProofOk(e.target.checked); if (e.target.checked) setProofErr(false); }} className="mt-0.5 accent-brand-700 w-4 h-4" />
+                    <span>Haan, photo, finish aur engraving spelling bilkul sahi hai. Karkhana isi proof par banayega.</span>
+                  </label>
+                </div>
+              )}
 
               <div className="bg-white border border-brand-100 rounded-2xl p-3">
                 <p className="text-sm font-extrabold flex items-center gap-1.5"><Tag size={15} className="text-brand-600" /> Promo codes</p>
@@ -212,6 +244,10 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
                     <button key={pay} role="radio" aria-checked={payment === pay} onClick={() => setPayment(pay)}
                       className={`flex-1 py-2 rounded-xl text-sm font-bold border ${payment === pay ? 'bg-brand-700 text-white border-brand-700' : 'border-neutral-200 hover:border-brand-300'}`}>{pay}</button>
                   ))}
+                </div>
+                <div className="bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2.5 text-[11px] leading-relaxed text-emerald-900">
+                  <p className="flex items-start gap-1.5 font-bold"><ShieldCheck size={14} className="shrink-0 mt-0.5" /> Breakage guarantee — glass/lac chudi delivery ke 7 din ke andar tooti to FREE replacement. Sirf tooti chudi ki photo bhejo, naya set dispatch ho jayega.</p>
+                  <p className="mt-1 text-emerald-800">COD ₹49,999 tak ke orders par available hai · UPI par instant confirmation · Card payments server par secure hain.</p>
                 </div>
                 {err && <p className="text-xs font-semibold text-red-600" role="alert">{err}</p>}
               </div>

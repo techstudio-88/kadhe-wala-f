@@ -11,6 +11,7 @@ import OrderModal from '@/components/OrderModal';
 import BoutiquePanel from '@/components/BoutiquePanel';
 import Splash from '@/components/Splash';
 import AuthScreen from '@/components/AuthScreen';
+import Onboarding from '@/components/Onboarding';
 import OfferCarousel, { type OfferSlide } from '@/components/OfferCarousel';
 import Reveal from '@/components/Reveal';
 import { PRODUCTS, type Product } from '@/data/catalog';
@@ -45,9 +46,10 @@ export default function Home() {
   const location = useStore((s) => s.location);
   const lang = useStore((s) => s.lang); const setLang = useStore((s) => s.setLang);
   const user = useStore((s) => s.user); const setUser = useStore((s) => s.setUser);
+  const langChosen = useStore((s) => s.langChosen); const setLangChosen = useStore((s) => s.setLangChosen);
   const applyPromo = useStore((s) => s.applyPromo);
 
-  const [boot, setBoot] = useState<'splash' | 'auth' | 'app'>('splash');
+  const [boot, setBoot] = useState<'splash' | 'onboard' | 'auth' | 'app'>('splash');
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [cartOpen, setCartOpen] = useState(false);
   const [shadeOpen, setShadeOpen] = useState(false);
@@ -118,7 +120,9 @@ export default function Home() {
     { id: 'boutique', eyebrow: 'Boutique B2B', title: 'Karkhana Sample Packs', sub: '₹999 se shuruaat — 12 styles test karo, phir bulk lot lo. GST invoice included.', cta: 'Boutique mode kholo', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'factory', onClick: () => { setMode('boutique'); document.getElementById('boutique')?.scrollIntoView({ behavior: 'smooth' }); } },
   ];
 
-  if (boot === 'splash') return <Splash onDone={() => setBoot(user ? 'app' : 'auth')} />;
+  if (boot === 'splash') return <Splash onDone={() => setBoot(!langChosen ? 'onboard' : user ? 'app' : 'auth')} />;
+
+  if (boot === 'onboard') return <Onboarding onDone={() => { setLangChosen(true); setBoot(user ? 'app' : 'auth'); }} />;
 
   if (boot === 'auth') {
     return (
@@ -231,8 +235,8 @@ export default function Home() {
         <Reveal className="mt-10">
           <section className="bg-white border border-brand-100 rounded-3xl p-5 sm:p-6 grid sm:grid-cols-3 gap-4">
             {[
-              { t: '1 · Pick from hub stock', s: 'Instant sets leave your city hub in minutes — the Blinkit way, for bangles.' },
-              { t: '2 · Or match your lehenga', s: 'Send one photo. We pull your shade and craft the set in Firozabad in 24–48H.' },
+              { t: '1 · Pick from hub stock', s: 'Ready sets pack from your nearest hub within 24 hrs and reach you in 2-4 days — Blinkit-style ease, honest timelines.' },
+              { t: '2 · Or match your lehenga', s: 'Send one photo. We pull your shade, proof the finish with you, and craft the set in Firozabad in 3-5 days.' },
               { t: '3 · Box it like a trousseau', s: 'Add the engraved velvet box with bride name & wedding date before dispatch.' },
             ].map((x, i) => (
               <div key={x.t} className="animate-rise" style={{ animationDelay: `${i * 120}ms` }}><p className="font-extrabold text-sm text-brand-800">{x.t}</p><p className="text-sm text-neutral-500 mt-1 leading-relaxed">{x.s}</p></div>

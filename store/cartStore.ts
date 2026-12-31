@@ -12,7 +12,7 @@ export interface CartItem {
   price: number; mrp: number; qty: number; size: BangleSize;
   etaLabel: string; instant: boolean; art: string; colors: [string, string, string];
   personalisation?: Personalisation;
-  custom?: { shadeName: string; shadeCss: string; style: string };
+  custom?: { shadeName: string; shadeCss: string; style: string; finish?: string; photoThumb?: string };
 }
 export interface Order {
   id: string; items: CartItem[]; subtotal: number; discount: number; promoCode?: string;
@@ -27,8 +27,8 @@ interface State {
   items: CartItem[]; promoCode?: string; orders: Order[]; wishlist: string[];
   defaultSize: BangleSize; profile: { name: string; phone: string };
   addresses: Address[]; location: { pincode: string; area: string; city: string; eta: string; hub: string };
-  lang: LangId; user: AppUser | null;
-  setLang: (l: LangId) => void; setUser: (u: AppUser | null) => void;
+  lang: LangId; user: AppUser | null; langChosen: boolean;
+  setLang: (l: LangId) => void; setUser: (u: AppUser | null) => void; setLangChosen: (v: boolean) => void;
   // transient UI (not persisted)
   query: string; category: string; mode: Mode;
   setQuery: (q: string) => void; setCategory: (c: string) => void; setMode: (m: Mode) => void;
@@ -49,9 +49,9 @@ export const useStore = create<State>()(persist((set, get) => ({
   items: [], promoCode: undefined, orders: [], wishlist: [],
   defaultSize: '2-4', profile: { name: '', phone: '' },
   addresses: [{ id: 'a1', label: 'Home', line: 'House 12, Civil Lines, Near Clock Tower', pincode: '244001', city: 'Moradabad' }],
-  location: { pincode: '244001', area: 'Civil Lines', city: 'Moradabad', eta: '12–20 mins', hub: 'Moradabad Mini Hub' },
-  lang: 'hi', user: null,
-  setLang: (lang) => set({ lang }), setUser: (user) => set({ user }),
+  location: { pincode: '244001', area: 'Civil Lines', city: 'Moradabad', eta: '2-3 days', hub: 'Moradabad Mini Hub' },
+  lang: 'en', user: null, langChosen: false,
+  setLang: (lang) => set({ lang }), setUser: (user) => set({ user }), setLangChosen: (langChosen) => set({ langChosen }),
   query: '', category: 'all', mode: 'instant',
   setQuery: (query) => set({ query }), setCategory: (category) => set({ category }), setMode: (mode) => set({ mode }),
   addItem: (item, qty = 1) => set((s) => {
@@ -90,7 +90,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   setLocation: (location) => set({ location }),
 }), {
   name: 'khanak-store-v1',
-  partialize: (s) => ({ items: s.items, promoCode: s.promoCode, orders: s.orders, wishlist: s.wishlist, defaultSize: s.defaultSize, profile: s.profile, addresses: s.addresses, location: s.location, lang: s.lang, user: s.user }),
+  partialize: (s) => ({ items: s.items, promoCode: s.promoCode, orders: s.orders, wishlist: s.wishlist, defaultSize: s.defaultSize, profile: s.profile, addresses: s.addresses, location: s.location, lang: s.lang, user: s.user, langChosen: s.langChosen }),
 }));
 
 export interface Totals { subtotal: number; mrpTotal: number; discount: number; deliveryFee: number; handlingFee: number; engravingFee: number; total: number; count: number; savings: number }
@@ -114,5 +114,5 @@ export function trackingStep(order: Order, now = Date.now()): number {
   const per = order.hasCustom ? 40 : 18;
   return Math.min(4, Math.floor(elapsedSec / per));
 }
-export const TRACKING_STEPS = ['Confirmed', 'Karkhana / Hub Packed', 'Rider Assigned', 'Out for Delivery', 'Delivered'];
+export const TRACKING_STEPS = ['Confirmed', 'Packed at Karkhana / Hub', 'Shipped', 'Out for Delivery', 'Delivered'];
 export { SIZES };

@@ -7,6 +7,30 @@ import { describeColor, inr, rgbCss, shade, toHex } from '@/lib/format';
 import BangleArt from './BangleArt';
 
 interface Swatch { rgb: [number, number, number]; name: string; share: number }
+export const FINISHES = [
+  { id: 'matte', label: 'Matte Gold', note: 'Soft brushed-gold sheen', delta: 0 },
+  { id: 'antique', label: 'Antique Oxidised', note: 'Vintage temple oxidised', delta: 100 },
+  { id: 'glass-lac', label: 'Glass / Lac', note: 'Classic glass-lac shine', delta: 50 },
+] as const;
+
+function thumbFromImage(img: HTMLImageElement): string {
+  const S = 160; const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d'); if (!ctx) return '';
+  const side = Math.min(img.naturalWidth, img.naturalHeight);
+  ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, S, S);
+  return c.toDataURL('image/jpeg', 0.72);
+}
+function thumbFromRgb(rgb: [number, number, number]): string {
+  const S = 160; const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d'); if (!ctx) return '';
+  const g = ctx.createLinearGradient(0, 0, S, S);
+  g.addColorStop(0, rgbCss(...rgb)); g.addColorStop(1, rgbCss(...shade(rgb, 0.55)));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+  ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 7;
+  [48, 70, 92].forEach((r) => { ctx.beginPath(); ctx.arc(S / 2, S / 2, r * 0.62, 0, Math.PI * 2); ctx.stroke(); });
+  return c.toDataURL('image/jpeg', 0.72);
+}
+
 const STYLES = [
   { id: 'glass', label: 'Glass Chudi Set', price: 899, icon: <Sparkles size={18} />, note: '12–24 pcs' },
   { id: 'kada', label: 'Kada Pair Match', price: 1299, icon: <Crown size={18} />, note: '2 kade' },
@@ -48,6 +72,8 @@ export default function ShadeMatchModal({ open, onClose, onAdded }: { open: bool
   const [swatches, setSwatches] = useState<Swatch[]>([]);
   const [picked, setPicked] = useState<Swatch | null>(null);
   const [style, setStyle] = useState<(typeof STYLES)[number]>(STYLES[3]);
+  const [finish, setFinish] = useState<(typeof FINISHES)[number]>(FINISHES[0]);
+  const [thumb, setThumb] = useState('');
   const [size, setSize] = useState<BangleSize>(defaultSize);
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -65,7 +91,7 @@ export default function ShadeMatchModal({ open, onClose, onAdded }: { open: bool
 
   const analyze = (rgb: [number, number, number], label: string) => {
     const s: Swatch = { rgb, name: describeColor(...rgb), share: 100 };
-    setSwatches([s]); setPicked(s); setFileName(label); setSuggestions([]);
+    setSwatches([s]); setPicked(s); setFileName(label); setSuggestions([]); setThumb(thumbFromRgb(rgb));
   };
 
   const onFile = (file: File | undefined) => {
@@ -76,6 +102,7 @@ export default function ShadeMatchModal({ open, onClose, onAdded }: { open: bool
     img.onload = () => {
       const colors = extractColors(img);
       setSwatches(colors); setPicked(colors[0] || null); setBusy(false);
+      try { setThumb(thumbFromImage(img)); } catch { /* thumb is best-effort */ }
     };
     img.onerror = () => setBusy(false);
     img.src = url;
@@ -99,16 +126,14 @@ export default function ShadeMatchModal({ open, onClose, onAdded }: { open: bool
 
   const addCustom = () => {
     if (!picked) return;
-    const dark = shade(picked.rgb, 0.72), light = shade(picked.rgb, 1.25);
+    const price = style.price + finish.delta;
     addItem({
       productId: 'custom-' + style.id, name: `${picked.name} ${style.label} — Lehenga Matched`,
-      pack: `Custom made-to-shade · ${style.note}`, price: style.price, mrp: Math.round(style.price * 1.6),
-      size, etaLabel: 'CUSTOM 48H', instant: false, art: style.id === 'kada' ? 'kada' : style.id === 'kangan' ? 'kangan' : style.id === 'glass' ? 'glass' : 'bridal',
-      colors: [toHex(picked.rgb), '#ddb458', toHex(light)],
-      custom: { shadeName: picked.name, shadeCss: rgbCss(...picked.rgb), style: style.label },
+      pack: `Custom made-to-shade · ${style.note}`, price, mrp: Math.round(price * 1.6),
+      size, etaLabel: 'MADE IN 3-5 DAYS', instant: false, art: style.id === 'kada' ? 'kada' : style.id === 'kangan' ? 'kangan' : style.id === 'glass' ? 'glass' : 'bridal',
+      colors: [toHex(picked.rgb), '#ddb458', toHex(shade(picked.rgb, 1.25))],
+      custom: { shadeName: picked.name, shadeCss: rgbCss(...picked.rgb), style: style.label, finish: finish.label, photoThumb: thumb || undefined },
     });
-    // keep the darker shade referenced so imports stay honest in logs
-    void dark;
     setAdded(true); setTimeout(() => { setAdded(false); onClose(); onAdded(); }, 850);
   };
 
@@ -119,7 +144,7 @@ export default function ShadeMatchModal({ open, onClose, onAdded }: { open: bool
           <span className="w-11 h-11 rounded-2xl bg-gold-400 text-brand-950 grid place-items-center shrink-0"><Camera size={22} /></span>
           <div className="flex-1">
             <h2 className="font-extrabold text-lg leading-tight">Lehenga Shade Match</h2>
-            <p className="text-xs text-brand-200">Upload your outfit photo — we extract its real shades and craft matching bangles at the Firozabad karkhana in 24–48 hrs.</p>
+            <p className="text-xs text-brand-200">Upload your outfit photo — we extract its real shades and craft matching bangles at the Firozabad karkhana in 3-5 days.</p>
           </div>
           <button onClick={onClose} aria-label="Close shade match" className="p-2 rounded-full hover:bg-white/10"><X size={20} /></button>
         </header>
@@ -209,6 +234,20 @@ export default function ShadeMatchModal({ open, onClose, onAdded }: { open: bool
             <p className="text-[11px] text-neutral-400 mt-1.5">Not sure? Most brides wear 2-4 / 2-6. Free size exchange on custom orders.</p>
           </div>
 
+          <div>
+            <p className="text-sm font-extrabold mb-2">3 · Pick the finish</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {FINISHES.map((f) => (
+                <button key={f.id} onClick={() => setFinish(f)} aria-pressed={finish.id === f.id}
+                  className={`p-3 rounded-2xl border-2 text-left bg-white transition-all active:scale-95 ${finish.id === f.id ? 'border-brand-600 shadow-card' : 'border-neutral-200 hover:border-brand-300'}`}>
+                  <span className="block text-xs font-extrabold leading-tight">{f.label}</span>
+                  <span className="block text-[11px] text-neutral-400 mt-0.5">{f.note}</span>
+                  <span className="block text-xs font-bold text-brand-700 mt-1">{f.delta ? `+${inr(f.delta)}` : 'Included'}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           {picked && (
             <div className="bg-white border border-brand-100 rounded-2xl p-3 flex items-center gap-3 animate-rise">
               <div className="w-16 h-16 rounded-xl shrink-0 overflow-hidden" style={{ background: rgbCss(...shade(picked.rgb, 1.2)) + '44' }}>
@@ -216,7 +255,7 @@ export default function ShadeMatchModal({ open, onClose, onAdded }: { open: bool
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-extrabold truncate">{picked.name} {style.label}</p>
-                <p className="text-xs text-neutral-500">Size {size} · Made to shade in 24–48H · {inr(style.price)} <s>{inr(Math.round(style.price * 1.6))}</s></p>
+                <p className="text-xs text-neutral-500">Size {size} · {finish.label} finish · Made in 3-5 days · {inr(style.price + finish.delta)} <s>{inr(Math.round((style.price + finish.delta) * 1.6))}</s></p>
               </div>
               <button onClick={findMatches} disabled={busy} className="text-xs font-extrabold text-brand-700 border-2 border-brand-600 rounded-lg px-3 py-2 hover:bg-brand-50 disabled:opacity-50 shrink-0">Find close matches</button>
             </div>
@@ -238,7 +277,7 @@ export default function ShadeMatchModal({ open, onClose, onAdded }: { open: bool
 
           <button onClick={addCustom} disabled={!picked || added}
             className="w-full py-3.5 rounded-xl bg-brand-700 hover:bg-brand-800 disabled:opacity-40 text-white font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
-            {added ? 'Added to cart ✓' : picked ? `Add my ${picked.name} matched set · ${inr(style.price)}` : 'Upload a photo or pick a sample shade first'}
+            {added ? 'Added to cart ✓' : picked ? `Add my ${picked.name} matched set · ${finish.label} · ${inr(style.price + finish.delta)}` : 'Upload a photo or pick a sample shade first'}
           </button>
         </div>
       </div>

@@ -24,9 +24,9 @@ function Timeline({ order, now }: { order: Order; now: number }) {
               <span className="block text-[11px] text-neutral-400">
                 {i === 0 && new Date(order.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
                 {i === 1 && (current || done ? order.hub : 'Waiting for hub confirmation')}
-                {i === 2 && (i < step ? 'Rider: Mohd. Salman · UP78 series' : 'Rider is assigned once packed')}
-                {i === 3 && (i === step ? 'Rider is on the way to you' : 'Coming up next')}
-                {i === 4 && (done ? 'Delivered. Enjoy your bangles!' : order.hasCustom ? 'Custom ETA: 24–48 hrs from the karkhana' : `ETA ${order.etaLabel}`)}
+                {i === 2 && (i < step ? 'Handed to courier partner · tracking shared on SMS' : 'Courier pickup happens once packed') }
+                {i === 3 && (i === step ? 'Your bangles are out for delivery today' : 'Coming up next')}
+                {i === 4 && (done ? 'Delivered. Enjoy your bangles!' : order.hasCustom ? 'Custom-made set · arrives in 4-6 days' : `Arriving ${order.etaLabel}`)}
               </span>
             </span>
           </li>
@@ -119,7 +119,7 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
                       className={`w-full text-left bg-white border-2 rounded-2xl p-3 ${selected?.id === o.id ? 'border-brand-600 shadow-card' : 'border-brand-100 hover:border-brand-300'}`}>
                       <span className="flex items-center justify-between">
                         <b className="text-sm">#{o.id}</b>
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-brand-50 text-brand-700">{TRACKING_STEPS[trackingStep(o, now)]}</span>
+                        <span className="flex items-center gap-1"><span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-brand-50 text-brand-700">{TRACKING_STEPS[trackingStep(o, now)]}</span>{o.items.some((i) => i.personalisation) && <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-gold-100 text-gold-700">Wedding order</span>}</span>
                       </span>
                       <span className="block text-xs text-neutral-500 mt-1">{new Date(o.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · {o.items.reduce((a, i) => a + i.qty, 0)} items · {inr(o.total)}</span>
                       <span className="block text-[11px] text-neutral-400 truncate">{o.items.map((i) => i.name).join(', ')}</span>
@@ -133,7 +133,7 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
                         <p className="font-extrabold">Order #{selected.id}</p>
                         <p className="text-xs text-neutral-500 flex items-center gap-1"><Clock3 size={12} /> {selected.etaLabel} · {selected.payment} · {inr(selected.total)}</p>
                       </div>
-                      <button onClick={() => { reorder(selected); onClose(); onCartOpen(); }} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-brand-700 text-white text-xs font-extrabold hover:bg-brand-800 shrink-0"><RotateCcw size={13} /> Reorder in 1 tap</button>
+                      <button onClick={() => { reorder(selected); onClose(); onCartOpen(); }} className="flex flex-col items-center px-3 py-2 rounded-lg bg-brand-700 text-white hover:bg-brand-800 shrink-0 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"><span className="flex items-center gap-1.5 text-xs font-extrabold"><RotateCcw size={13} /> Reorder matching sets</span><span className="text-[9px] text-brand-200 font-semibold">bridesmaids / family ke liye 1-tap</span></button>
                     </div>
                     <div className="mt-3 space-y-1.5">
                       {selected.items.map((i) => (
@@ -146,7 +146,7 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
                       {selected.engravingFee > 0 && <p className="text-xs font-semibold text-gold-700">Includes velvet-box engraving {inr(selected.engravingFee)}</p>}
                     </div>
                     <Timeline order={selected} now={now} />
-                    <p className="text-[11px] text-neutral-400 mt-3">Live demo timing is accelerated so you can watch every step — real instant orders reach you in {selected.hasCustom ? '24–48 hours' : '15–30 minutes'}.</p>
+                    <p className="text-[11px] text-neutral-400 mt-3">Live demo timing is accelerated so you can watch every step — real orders reach you in {selected.hasCustom ? '4-6 days (made to order)' : '2-4 days'}.</p>
                     <p className="text-xs text-neutral-500 mt-2 flex gap-1.5"><MapPin size={13} className="shrink-0 mt-0.5 text-brand-600" /> {selected.address}, {selected.city} — {selected.pincode}</p>
                   </div>
                 )}

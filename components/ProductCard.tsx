@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { Heart, Minus, Plus, Star, PenLine, Clock3 } from 'lucide-react';
+import { Heart, Minus, Plus, Star, PenLine, Clock3, ShieldCheck } from 'lucide-react';
 import { SIZES, type BangleSize, type Product } from '@/data/catalog';
 import { useStore, keyFor } from '@/store/cartStore';
 import { discountPct, inr } from '@/lib/format';
@@ -29,7 +29,7 @@ export default function ProductCard({ product, onPersonalise }: { product: Produ
   };
 
   return (
-    <article className="group bg-white rounded-2xl border border-brand-100 shadow-card overflow-hidden flex flex-col hover:shadow-pop hover:-translate-y-1 hover:scale-[1.015] transition-all duration-300">
+    <article className="group bg-white rounded-2xl border border-brand-100 shadow-card overflow-hidden flex flex-col hover:shadow-pop hover:-translate-y-1 hover:scale-[1.015] active:scale-[.98] transition-all duration-300">
       <div className="relative aspect-square" style={{ background: `linear-gradient(150deg, ${tint}, #fffaf0 70%)` }}>
         <BangleArt colors={product.colors} art={product.art} className="w-full h-full p-3 sm:p-4 group-hover:scale-[1.07] group-hover:rotate-3 transition-transform duration-500" />
         <span className="absolute top-2 left-2 bg-white/95 text-brand-800 text-[10px] font-extrabold tracking-wide px-2 py-1 rounded-md shadow flex items-center gap-1">
@@ -82,6 +82,9 @@ export default function ProductCard({ product, onPersonalise }: { product: Produ
           </button>
         )}
         {product.stock <= 25 && <p className="text-[10px] font-semibold text-brand-600">Only {product.stock} left at this hub</p>}
+        {(product.category === 'glass' || product.category === 'bridal' || product.category === 'festive') && (
+          <p className="text-[10px] font-semibold text-emerald-700 flex items-center gap-1"><ShieldCheck size={11} /> 7-day breakage replacement</p>
+        )}
       </div>
     </article>
   );

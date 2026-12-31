@@ -60,7 +60,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
   const savePin = () => {
     if (!/^\d{6}$/.test(pin)) { setPinErr('Enter a valid 6-digit Indian pincode'); return; }
     const known = CITIES.find((c) => c.pincode === pin);
-    setLocation({ pincode: pin, area: known?.area || location.area, city: known?.city || location.city, eta: known?.eta || '18–30 mins', hub: known?.hub || 'Partner Hub' });
+    setLocation({ pincode: pin, area: known?.area || location.area, city: known?.city || location.city, eta: known?.eta || '2-4 days', hub: known?.hub || 'Partner Hub' });
     setPinErr(''); setLocOpen(false);
   };
 
@@ -84,7 +84,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
         const here: [number, number] = [pos.coords.latitude, pos.coords.longitude];
         let best = CITIES[0]; let bestKm = Infinity;
         CITIES.forEach((c) => { const km = haversineKm(here, HUB_COORDS[c.city]); if (km < bestKm) { bestKm = km; best = c; } });
-        const eta = bestKm < 15 ? '12–20 mins' : bestKm < 40 ? '18–30 mins' : bestKm < 90 ? '25–40 mins' : '35–55 mins';
+        const eta = bestKm < 15 ? '1-2 days' : bestKm < 40 ? '2-3 days' : bestKm < 90 ? '3-4 days' : '4-6 days';
         setLocation({ pincode: best.pincode, area: best.area, city: best.city, eta, hub: best.hub });
         setLocMsg(`${t(lang, 'locationFound')} — nearest hub ${best.city} (~${Math.round(bestKm)} km away)`);
         setTimeout(() => setLocOpen(false), 1100);
@@ -184,7 +184,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
             <span className="flex items-center gap-1.5 font-semibold"><Bike size={13} className="text-gold-300" /> {location.hub} is packing now</span>
             <span className="text-brand-300">•</span><span>Live from Firozabad karkhana batches</span>
             <span className="text-brand-300">•</span><span>Free delivery over ₹499</span>
-            <span className="text-brand-300">•</span><span className="flex items-center gap-1"><BellRing size={12} className="text-gold-300" /> Lehenga-match in 24–48H</span>
+            <span className="text-brand-300">•</span><span className="flex items-center gap-1"><BellRing size={12} className="text-gold-300" /> Lehenga-match made in 3-5 days</span>
           </div>
         </div>
       </header>

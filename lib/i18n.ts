@@ -29,15 +29,15 @@ export type Key =
   | 'welcome' | 'nameSaveBtn';
 
 const EN: Record<Key, string> = {
-  tagline: 'Kade · Kangan · Chudi — delivered in minutes',
+  tagline: 'Kade · Kangan · Chudi — delivered across India',
   deliverIn: 'Deliver in', searchPh: 'Search "red chudi", "bridal kada", "velvet box"…',
   account: 'Account', cart: 'Cart', boutique: 'Boutique B2B', language: 'Language', logout: 'Log out',
   cat_all: 'All', cat_bridal: 'Bridal Sets', cat_kade: 'Kade', cat_kangan: 'Kangan', cat_glass: 'Glass Bangles',
   cat_custom: 'Lehenga-Match Custom', cat_velvet: 'Velvet Boxes', cat_daily: 'Daily Wear', cat_festive: 'Festive Combos', cat_gifting: 'Gifting',
   hero1t: 'Lehenga Shade Match', hero1s: 'Upload your outfit photo. Exact-shade kade, kangan & chudi from the karkhana in 24–48H.', hero1c: 'Match my lehenga',
-  hero2t: 'Firozabad Karkhana Direct', hero2s: 'Bhatti-to-hub in hours. No middlemen, honest MRP strike-offs.', hero2c: 'Shop instant sets',
+  hero2t: 'Firozabad Karkhana Direct', hero2s: 'Packed at source and shipped within 24 hrs. No middlemen, honest MRP strike-offs.', hero2c: 'Shop ready sets',
   hero3t: 'Velvet Box + Engraving', hero3s: 'Bride name & wedding date in gold foil on a luxury velvet box. From ₹299.', hero3c: 'Personalise a box',
-  modeInstant: 'Instant · 15 mins', modeCustom: 'Lehenga-Match Custom', modeBoutique: 'Boutique B2B',
+  modeInstant: 'Standard · 2-4 days', modeCustom: 'Lehenga-Match Custom', modeBoutique: 'Boutique B2B',
   bestselling: 'Bestselling this week', add: 'ADD', added: 'ADDED ✓', personaliseBox: 'Personalise velvet box',
   viewCart: 'View cart', items: 'items', freeDelivery: 'FREE delivery', offersForYou: 'Offers for you',
   apply: 'Apply', subtotal: 'Subtotal', toPay: 'To pay', placeOrder: 'Place order',
@@ -53,7 +53,7 @@ const EN: Record<Key, string> = {
 
 const HI: Record<Key, string> = {
   ...EN,
-  tagline: 'कड़ा · कंगन · चुड़ी — मिनटों में डिलीवरी',
+  tagline: 'कड़ा · कंगन · चुड़ी — पूरे भारत में डिलीवरी',
   deliverIn: 'डिलीवरी', searchPh: '"लाल चुड़ी", "ब्राइडल कड़ा", "वेलवेट बॉक्स" खोजें…',
   account: 'खाता', cart: 'कार्ट', boutique: 'बुटीक B2B', language: 'भाषा', logout: 'लॉग आउट',
   cat_all: 'सभी', cat_bridal: 'ब्राइडल सेट', cat_kade: 'कड़े', cat_kangan: 'कंगन', cat_glass: 'काँच की चूड़ियाँ',
@@ -61,7 +61,7 @@ const HI: Record<Key, string> = {
   hero1t: 'लहंगा शेड मैच', hero1s: 'अपने आउटफिट की फोटो अपलोड करें। कारखाने से ठीक उसी शेड के कड़े-कंगन 24–48 घंटे में।', hero1c: 'मेरा लहंगा मैच करो',
   hero2t: 'फ़िरोज़ाबाद कारखाना डायरेक्ट', hero2s: 'भट्टी से हब तक घंटों में। कोई बिचौलिए नहीं, सही MRP छूट।', hero2c: 'इंस्टेंट सेट ख़रीदें',
   hero3t: 'वेलवेट बॉक्स + नाम खुदाई', hero3s: 'लग्ज़री वेलवेट बॉक्स पर सोने के अक्षरों में दुल्हन का नाम और शादी की तारीख़। ₹299 से शुरू।', hero3c: 'बॉक्स पर्सनलाइज़ करें',
-  modeInstant: 'इंस्टेंट · 15 मिनट', modeCustom: 'लहंगा-मैच कस्टम', modeBoutique: 'बुटीक B2B',
+  modeInstant: 'स्टैंडर्ड · 2-4 दिन', modeCustom: 'लहंगा-मैच कस्टम', modeBoutique: 'बुटीक B2B',
   bestselling: 'इस हफ़्ते के बेस्टसेलर', add: 'जोड़ें', added: 'जुड़ गया ✓', personaliseBox: 'वेलवेट बॉक्स पर्सनलाइज़ करें',
   viewCart: 'कार्ट देखें', items: 'आइटम', freeDelivery: 'मुफ़्त डिलीवरी', offersForYou: 'आपके लिए ऑफ़र',
   apply: 'लगाएँ', subtotal: 'उप-कुल', toPay: 'भुगतान योग्य', placeOrder: 'ऑर्डर करें',
@@ -77,7 +77,7 @@ const HI: Record<Key, string> = {
 
 const HINGLISH: Record<Key, string> = {
   ...EN,
-  tagline: 'Kade · Kangan · Chudi — minutes mein delivery',
+  tagline: 'Kade · Kangan · Chudi — poore Bharat mein delivery',
   deliverIn: 'Deliver in', searchPh: '"red chudi", "bridal kada", "velvet box" search karo…',
   account: 'Account', cart: 'Cart', boutique: 'Boutique B2B', language: 'Bhaasha', logout: 'Logout karo',
   cat_all: 'Sabhi', cat_bridal: 'Bridal Sets', cat_kade: 'Kade', cat_kangan: 'Kangan', cat_glass: 'Glass Bangles',
@@ -85,7 +85,7 @@ const HINGLISH: Record<Key, string> = {
   hero1t: 'Lehenga Shade Match', hero1s: 'Apne outfit ki photo upload karo. Bilkul wahi shade ke kade-kangan karkhana se 24–48H mein.', hero1c: 'Mera lehenga match karo',
   hero2t: 'Firozabad Karkhana Direct', hero2s: 'Bhatti se hub tak ghanto mein. Koi middleman nahi, sahi MRP discount.', hero2c: 'Instant sets kharido',
   hero3t: 'Velvet Box + Engraving', hero3s: 'Luxury velvet box par sone ke aksharon mein bride ka naam aur shaadi ki date. ₹299 se shuru.', hero3c: 'Box personalise karo',
-  modeInstant: 'Instant · 15 mins', modeCustom: 'Lehenga-Match Custom', modeBoutique: 'Boutique B2B',
+  modeInstant: 'Standard · 2-4 din', modeCustom: 'Lehenga-Match Custom', modeBoutique: 'Boutique B2B',
   bestselling: 'Is hafte ke bestsellers', add: 'ADD KARO', added: 'ADD HO GAYA ✓', personaliseBox: 'Velvet box personalise karo',
   viewCart: 'Cart dekho', items: 'items', freeDelivery: 'FREE delivery', offersForYou: 'Tumhare liye offers',
   apply: 'Lagao', subtotal: 'Subtotal', toPay: 'Total pay', placeOrder: 'Order karo',
@@ -106,7 +106,7 @@ const MR: Partial<Record<Key, string>> = {
   cat_custom: 'लेहंगा-मॅच कस्टम', cat_velvet: 'व्हेल्वेट बॉक्स', cat_daily: 'दैनंदिन', cat_festive: 'सणांचे कॉम्बो', cat_gifting: 'गिफ्टिंग',
   hero1t: 'लेहंगा शेड मॅच', hero1c: 'माझा लेहंगा मॅच करा', hero2t: 'फिरोजाबाद कारखाना डायरेक्ट', hero2c: 'इंस्टंट सेट घ्या',
   hero3t: 'व्हेल्वेट बॉक्स + नाव कोरीव', hero3c: 'बॉक्स पर्सनलाइझ करा',
-  modeInstant: 'इंस्टंट · १५ मि.', modeCustom: 'लेहंगा-मॅच कस्टम', modeBoutique: 'बुटीक B2B',
+  modeInstant: 'स्टँडर्ड · २-४ दिवस', modeCustom: 'लेहंगा-मॅच कस्टम', modeBoutique: 'बुटीक B2B',
   bestselling: 'या आठवड्याचे बेस्टसेलर', add: 'जोडा', added: 'जोडले ✓', personaliseBox: 'व्हेल्वेट बॉक्स पर्सनलाइझ करा',
   viewCart: 'कार्ट पहा', items: 'आयटम', freeDelivery: 'मोफत डिलिव्हरी', offersForYou: 'तुमच्यासाठी ऑफर्स',
   yourCart: 'तुमचा कार्ट', placeOrder: 'ऑर्डर करा', orderPlaced: 'ऑर्डर झाला!', trackOrder: 'ऑर्डर ट्रॅक करा',
