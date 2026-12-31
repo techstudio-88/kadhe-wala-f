@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Gift, Loader2, MapPin, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Gift, Loader2, LocateFixed, MapPin, ShieldCheck } from 'lucide-react';
+import { nearestHub, requestCurrentPosition } from '@/lib/geo';
 import SiteHeader from '@/components/SiteHeader';
 import ToastViewport from '@/components/ToastViewport';
 import BangleArt from '@/components/BangleArt';
@@ -17,6 +18,8 @@ export default function CheckoutPage() {
   const profile = useStore((s) => s.profile); const setProfile = useStore((s) => s.setProfile);
   const addOrder = useStore((s) => s.addOrder); const clearCart = useStore((s) => s.clearCart);
   const pushToast = useStore((s) => s.pushToast); const category = useStore((s) => s.category);
+  const customerStatus = useStore((s) => s.customerStatus); const setCustomerStatus = useStore((s) => s.setCustomerStatus);
+  const accountUser = useStore((s) => s.user); const setLocation = useStore((s) => s.setLocation);
 
   const [name, setName] = useState(profile.name); const [phone, setPhone] = useState(profile.phone);
   const [addrId, setAddrId] = useState(addresses[0]?.id || '');
@@ -30,6 +33,19 @@ export default function CheckoutPage() {
 
   useEffect(() => { if (!addrId && addresses[0]) setAddrId(addresses[0].id); }, [addresses, addrId]);
 
+  const [locating, setLocating] = useState(false);
+  const detectLocation = async () => {
+    // Location permission asked contextually — at checkout, when it matters.
+    setLocating(true);
+    try {
+      const pos = await requestCurrentPosition();
+      const hub = nearestHub(pos.lat, pos.lng);
+      setLocation({ pincode: hub.pincode, area: hub.area, city: hub.city, eta: hub.eta, hub: hub.hub });
+      pushToast(`Location mil gayi — ${hub.city} · delivery ${hub.eta}`);
+    } catch { pushToast('Location nahi mili — permission allow karo, ya saved address hi chalega.', 'err'); }
+    setLocating(false);
+  };
+
   const place = async () => {
     setErr('');
     if (!items.length) return setErr('Cart khaali hai — pehle kuch add karo.');
@@ -37,6 +53,15 @@ export default function CheckoutPage() {
     if (!/^[6-9]\d{9}$/.test(phone.replace(/\s/g, ''))) return setErr('Sahi 10-digit Indian mobile number daalo.');
     if (!selectedAddr) return setErr('Delivery address chahiye — My Orders / Account se add karo.');
     if (needsProof && !proofOk) return setErr('Proof confirm karo — photo, finish aur engraving spelling check karke checkbox tick karo.');
+    // Account control: HOLD can browse but not order; BANNED cannot order.
+    let status: string = customerStatus;
+    try {
+      const r = await fetch('/api/customer-status', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: phone.replace(/\s/g, ''), email: accountUser?.email || '' }) });
+      const d = await r.json().catch(() => ({}));
+      if (d.status) { status = d.status; setCustomerStatus(d.status); }
+    } catch { /* offline demo: fall through with the store value */ }
+    if (status === 'BANNED') return setErr('Ye account band hai — order nahi ho sakta. Appeal ke liye support ko WhatsApp karo.');
+    if (status === 'HOLD') return setErr('Tumhara account hold par hai — abhi order nahi ho sakta. Browse kar sakte ho; hold hat-te hi order hoga. Support se sampark karo.');
     setPlacing(true); setStep(0);
     const stepTimer = setInterval(() => setStep((x) => Math.min(2, x + 1)), 600);
     const hasCustom = items.some((i) => !i.instant);
@@ -105,6 +130,15 @@ export default function CheckoutPage() {
                 <p className="text-[11px] text-neutral-400 mt-1.5">{payment === 'COD' ? 'Cash on Delivery — ₹49,999 tak ke orders par. Delivery boy ko cash/UPI dena.' : payment === 'UPI' ? 'UPI par instant confirmation — GPay / PhonePe / Paytm sab chalega.' : 'Card payment server par secure process hoti hai.'}</p>
               </section>
 
+              {customerStatus === 'HOLD' && (
+                <p className="text-xs font-bold bg-amber-50 border border-amber-300 text-amber-800 rounded-2xl px-3.5 py-3 animate-rise" role="alert">Tumhara account <b>hold</b> par hai — browsing theek hai, lekin order place nahi hoga jab tak admin hold hata nahi deta.</p>
+              )}
+              {customerStatus === 'BANNED' && (
+                <p className="text-xs font-bold bg-red-50 border border-red-200 text-red-700 rounded-2xl px-3.5 py-3 animate-rise" role="alert">Ye account <b>band</b> hai. Order nahi ho sakta — appeal ke liye support ko WhatsApp karo.</p>
+              )}
+              <button onClick={detectLocation} disabled={locating} className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-brand-600 text-brand-700 text-sm font-extrabold hover:bg-brand-50 active:scale-95 transition disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+                <LocateFixed size={16} className={locating ? 'animate-spin' : ''} /> {locating ? 'Location dhundh rahe hain…' : `Meri location detect karo · abhi ${location.city} (${location.eta})`}
+              </button>
               {needsProof && (
                 <section className="bg-white border-2 border-dashed border-gold-300 rounded-3xl p-4 animate-rise" style={{ animationDelay: '120ms' }} aria-label="Proof check">
                   <h2 className="font-extrabold text-gold-700 flex items-center gap-1.5"><ShieldCheck size={17} /> Proof check — last confirm</h2>

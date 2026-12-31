@@ -13,11 +13,11 @@ import ToastViewport from '@/components/ToastViewport';
 import BoutiquePanel from '@/components/BoutiquePanel';
 import Splash from '@/components/Splash';
 import AuthScreen from '@/components/AuthScreen';
-import Onboarding from '@/components/Onboarding';
+import Landing from '@/components/Landing';
 import OfferCarousel, { type OfferSlide } from '@/components/OfferCarousel';
 import Reveal from '@/components/Reveal';
 import { PRODUCTS, type Product } from '@/data/catalog';
-import { cartTotals, useStore, type Order } from '@/store/cartStore';
+import { applyProductFlags, cartTotals, useStore, type Order } from '@/store/cartStore';
 import { themeCssVars } from '@/lib/themes';
 import { t } from '@/lib/i18n';
 import { inr } from '@/lib/format';
@@ -51,8 +51,11 @@ export default function Home() {
   const langChosen = useStore((s) => s.langChosen); const setLangChosen = useStore((s) => s.setLangChosen);
   const applyPromo = useStore((s) => s.applyPromo);
   const pushToast = useStore((s) => s.pushToast);
+  const landingSeen = useStore((s) => s.landingSeen); const setLandingSeen = useStore((s) => s.setLandingSeen);
+  const setCustomerStatus = useStore((s) => s.setCustomerStatus);
+  const productFlags = useStore((s) => s.productFlags); const hydrateProductFlags = useStore((s) => s.hydrateProductFlags);
 
-  const [boot, setBoot] = useState<'splash' | 'onboard' | 'auth' | 'app'>('splash');
+  const [boot, setBoot] = useState<'splash' | 'landing' | 'auth' | 'app'>('splash');
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [cartOpen, setCartOpen] = useState(false);
   const [shadeOpen, setShadeOpen] = useState(false);
@@ -61,6 +64,28 @@ export default function Home() {
   const [personalise, setPersonalise] = useState<Product | null>(null);
   const [toast, setToast] = useState('');
   const [gridLoading, setGridLoading] = useState(false);
+
+  // Admin product controls (pulled items, pins, stock/price) — sync on boot.
+  useEffect(() => {
+    fetch('/api/product-flags').then((r) => r.json()).then((d) => { if (d.flags) hydrateProductFlags(d.flags); }).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Account-control sync: HOLD tags the store (checkout blocks ordering);
+  // BANNED bounces back to login with a reason.
+  useEffect(() => {
+    if (!user) return;
+    fetch('/api/customer-status', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: user.email, phone: user.phone }) })
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d.status) return;
+        setCustomerStatus(d.status);
+        if (d.status === 'BANNED') {
+          setUser(null); setCustomerStatus('NORMAL'); setBoot('auth');
+          pushToast('Ye account band hai — login nahi ho sakta. Support ko WhatsApp karke appeal karo.', 'err');
+        }
+      })
+      .catch(() => {});
+  }, [user?.email, user?.phone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let alive = true;
@@ -105,13 +130,13 @@ export default function Home() {
   }, [category, mode]);
 
   const filtered = useMemo(() => {
-    let list = products;
+    let list = applyProductFlags(products, productFlags);
     if (mode === 'custom') list = list.filter((p) => p.category === 'custom' || !p.instant);
     else if (category !== 'all') list = list.filter((p) => p.category === category);
     const q = query.trim().toLowerCase();
     if (q) list = list.filter((p) => `${p.name} ${p.pack} ${p.category} ${p.desc}`.toLowerCase().includes(q));
     return list;
-  }, [products, category, query, mode]);
+  }, [products, productFlags, category, query, mode]);
 
   const totals = cartTotals(items, promoCode);
   const themeVars = themeCssVars(mode === 'boutique' ? 'all' : category) as CSSProperties;
@@ -143,9 +168,16 @@ export default function Home() {
     { id: 'boutique', eyebrow: 'Boutique B2B', title: 'Karkhana Sample Packs', sub: '₹999 se shuruaat — 12 styles test karo, phir bulk lot lo. GST invoice included.', cta: 'Boutique mode kholo', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'factory', image: '/images/bridal/06.jpg', onClick: () => { setMode('boutique'); document.getElementById('boutique')?.scrollIntoView({ behavior: 'smooth' }); } },
   ];
 
-  if (boot === 'splash') return <Splash onDone={() => setBoot(!langChosen ? 'onboard' : user ? 'app' : 'auth')} />;
+  if (boot === 'splash') return <Splash onDone={() => setBoot(!landingSeen || !langChosen ? 'landing' : user ? 'app' : 'auth')} />;
 
-  if (boot === 'onboard') return <Onboarding onDone={() => { setLangChosen(true); setBoot(user ? 'app' : 'auth'); }} />;
+  if (boot === 'landing') {
+    return (
+      <Landing
+        onStart={() => { setLandingSeen(true); setLangChosen(true); setBoot(user ? 'app' : 'auth'); }}
+        onMatch={() => { setLandingSeen(true); setLangChosen(true); setBoot('app'); setTimeout(() => setShadeOpen(true), 350); }}
+      />
+    );
+  }
 
   if (boot === 'auth') {
     return (
@@ -156,6 +188,7 @@ export default function Home() {
           onOpenShade={() => { setBoot('app'); setTimeout(() => setShadeOpen(true), 350); }} />
         <ShadeMatchModal open={shadeOpen} onClose={() => setShadeOpen(false)} onAdded={() => { setToast('Your shade-matched set is in the cart.'); setBoot('app'); setCartOpen(true); }} />
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} onPlaced={openTracker} />
+        <ToastViewport />
         {toast && <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] bg-brand-950 text-white text-sm font-bold px-4 py-3 rounded-2xl shadow-pop animate-rise">{toast}</div>}
       </>
     );

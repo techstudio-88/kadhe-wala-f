@@ -9,7 +9,7 @@ import WhatsAppFloat from '@/components/WhatsAppFloat';
 import ToastViewport from '@/components/ToastViewport';
 import BangleArt from '@/components/BangleArt';
 import { PRODUCTS, SIZES, poolFor, type BangleSize, type Product } from '@/data/catalog';
-import { useStore } from '@/store/cartStore';
+import { applyProductFlags, useStore } from '@/store/cartStore';
 import { themeCssVars } from '@/lib/themes';
 import { discountPct, inr } from '@/lib/format';
 
@@ -19,6 +19,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
   const addItem = useStore((s) => s.addItem);
   const defaultSize = useStore((s) => s.defaultSize);
   const pushToast = useStore((s) => s.pushToast);
+  const productFlags = useStore((s) => s.productFlags);
 
   const gallery = useMemoGallery(product);
   const [active, setActive] = useState(0);
@@ -27,11 +28,13 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
   const [added, setAdded] = useState(false);
   const [personalise, setPersonalise] = useState<Product | null>(null);
 
-  const related = PRODUCTS.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 5);
+  const inactive = productFlags[product.id]?.active === false;
+  const related = applyProductFlags(PRODUCTS, productFlags).filter((p) => p.category === product.category && p.id !== product.id).slice(0, 5);
   const off = discountPct(product.price, product.mrp);
   const isGlassLike = ['glass', 'bridal', 'festive'].includes(product.category);
 
   const add = () => {
+    if (inactive) { pushToast('Ye item abhi available nahi hai — admin ne rok rakha hai.', 'err'); return; }
     addItem({ productId: product.id, name: product.name, pack: product.pack, price: product.price, mrp: product.mrp, size, etaLabel: product.etaLabel, instant: product.instant, art: product.art, colors: product.colors }, qty);
     setAdded(true); pushToast(`${product.name} (${size}) × ${qty} cart mein add ho gaya.`);
     setTimeout(() => setAdded(false), 1400);
@@ -91,7 +94,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                 <span className="min-w-8 text-center font-extrabold">{qty}</span>
                 <button onClick={() => setQty((q) => Math.min(20, q + 1))} aria-label="Increase quantity" className="px-3.5 py-3 hover:bg-brand-50 active:scale-90 transition"><Plus size={16} /></button>
               </span>
-              <button onClick={add} className={`flex-1 py-3.5 rounded-xl font-extrabold text-white shadow-card flex items-center justify-center gap-2 active:scale-[.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${added ? 'bg-emerald-600' : 'bg-gradient-to-r from-brand-700 to-brand-600 hover:brightness-110'}`}>
+              <button onClick={add} disabled={inactive} className={`flex-1 py-3.5 rounded-xl font-extrabold text-white shadow-card flex items-center justify-center gap-2 active:scale-[.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${added ? 'bg-emerald-600' : 'bg-gradient-to-r from-brand-700 to-brand-600 hover:brightness-110 disabled:opacity-50'}`}>
                 {added ? <><Check size={18} /> Added to cart</> : <><ShoppingCart size={18} /> Add to cart · {inr(product.price * qty)}</>}
               </button>
             </div>
@@ -112,7 +115,8 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
               {isGlassLike && <li className="flex gap-2"><ShieldCheck size={16} className="text-emerald-600 shrink-0 mt-0.5" /> <span><b>Breakage guarantee:</b> glass/lac chudi 7 din mein tooti to free replacement.</span></li>}
               <li className="flex gap-2"><RotateCcw size={16} className="text-brand-600 shrink-0 mt-0.5" /> Free size exchange (2-2 → 2-10), koi sawaal nahi poochhenge.</li>
             </ul>
-            <p className={`text-xs font-bold mt-4 ${product.stock <= 25 ? 'text-brand-600' : 'text-neutral-400'}`}>{product.stock <= 25 ? `Sirf ${product.stock} bache hain is hub par — jaldi karo.` : `${product.stock} ready stock available`}</p>
+            {inactive && <p className="mt-3 text-xs font-bold bg-red-50 border border-red-200 text-red-700 rounded-xl px-3 py-2.5" role="alert">Ye item abhi admin dwara roka gaya hai — dusra design chuno, ya kuch din mein wapas aao. Jo cart mein pehle se hai woh safe hai.</p>}
+            <p className={`text-xs font-bold mt-4 ${product.stock <= 25 ? 'text-brand-600' : 'text-neutral-400'}`}>{inactive ? 'Stock abhi band hai' : product.stock <= 25 ? `Sirf ${product.stock} bache hain is hub par — jaldi karo.` : `${product.stock} ready stock available`}</p>
           </section>
         </div>
 

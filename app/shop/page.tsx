@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Search } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import ProductGrid from '@/components/ProductGrid';
@@ -7,7 +7,7 @@ import PersonalizeModal from '@/components/PersonalizeModal';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import ToastViewport from '@/components/ToastViewport';
 import { CATEGORIES, PRODUCTS, type Product } from '@/data/catalog';
-import { useStore } from '@/store/cartStore';
+import { applyProductFlags, useStore } from '@/store/cartStore';
 import { themeCssVars } from '@/lib/themes';
 import { t, type Key } from '@/lib/i18n';
 
@@ -15,17 +15,20 @@ export default function ShopPage() {
   const storeCategory = useStore((s) => s.category);
   const lang = useStore((s) => s.lang);
   const pushToast = useStore((s) => s.pushToast);
+  const productFlags = useStore((s) => s.productFlags); const hydrateProductFlags = useStore((s) => s.hydrateProductFlags);
   const [category, setCategory] = useState(storeCategory);
   const [q, setQ] = useState('');
   const [personalise, setPersonalise] = useState<Product | null>(null);
 
+  useEffect(() => { fetch('/api/product-flags').then((r) => r.json()).then((d) => { if (d.flags) hydrateProductFlags(d.flags); }).catch(() => {}); }, []); // eslint-disable-line
+
   const filtered = useMemo(() => {
-    let list = PRODUCTS;
+    let list = applyProductFlags(PRODUCTS, productFlags);
     if (category !== 'all') list = list.filter((p) => p.category === category);
     const needle = q.trim().toLowerCase();
     if (needle) list = list.filter((p) => `${p.name} ${p.pack} ${p.category} ${p.desc}`.toLowerCase().includes(needle));
     return list;
-  }, [category, q]);
+  }, [category, q, productFlags]);
 
   return (
     <div style={themeCssVars(category) as CSSProperties} className="min-h-screen bg-cream">

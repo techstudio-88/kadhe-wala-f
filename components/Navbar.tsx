@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { BellRing, Camera, ChevronDown, Globe, Loader2, LocateFixed, MapPin, Mic, Search, ShoppingCart, Store, User, X, Check, Bike } from 'lucide-react';
+import { primeMedia } from '@/lib/geo';
 import { LANGS, langLabel, t } from '@/lib/i18n';
 import { CITIES, PRODUCTS, TRENDING_SEARCHES } from '@/data/catalog';
 import { useStore, cartTotals } from '@/store/cartStore';
@@ -35,6 +36,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
   const [searchFocus, setSearchFocus] = useState(false);
   const [listening, setListening] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const cartBump = useStore((s) => s.cartBump);
   const totals = cartTotals(items, promoCode);
 
   useEffect(() => { setPin(location.pincode); }, [location.pincode, locOpen]);
@@ -46,6 +48,8 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
   const goSearch = (q: string) => { setQuery(q); setSearchFocus(false); setMode('instant'); document.getElementById('grid')?.scrollIntoView({ behavior: 'smooth' }); };
 
   const voice = () => {
+    // Mic permission is asked contextually — right now, at tap time.
+    void primeMedia('audio').catch(() => {});
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) { goSearch('bridal'); return; }
     try {
@@ -111,7 +115,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
           className="flex-1 min-w-0 px-2 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 outline-none" />
         {query && <button onMouseDown={() => setQuery('')} aria-label="Clear search" className="p-1.5 text-neutral-400 hover:text-neutral-700"><X size={16} /></button>}
         <button onClick={voice} aria-label="Voice search" className={`p-2 ${listening ? 'text-brand-600 animate-pulse' : 'text-neutral-500 hover:text-brand-700'}`}><Mic size={18} /></button>
-        <button onClick={onOpenShade} aria-label="Photo shade match" title="Match from lehenga photo" className="p-2 mr-1 text-neutral-500 hover:text-brand-700"><Camera size={18} /></button>
+        <button onClick={() => { void primeMedia('video').catch(() => {}); onOpenShade(); }} aria-label="Photo shade match" title="Match from lehenga photo" className="p-2 mr-1 text-neutral-500 hover:text-brand-700"><Camera size={18} /></button>
       </div>
       {searchFocus && (
         <div className="absolute z-50 top-[calc(100%+8px)] left-0 right-0 bg-white rounded-2xl shadow-pop border border-brand-100 overflow-hidden text-neutral-800 animate-fadein max-h-[70vh] overflow-y-auto">
@@ -161,8 +165,8 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
             <button onClick={onOpenAccount} aria-label="Account, orders and sizes" className="flex flex-col items-center text-white px-2 py-1 rounded-lg hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 shrink-0">
               <User size={20} /><span className="text-[10px] font-bold hidden sm:block">Account</span>
             </button>
-            <button onClick={onOpenCart} aria-label={`Open cart, ${totals.count} items, ${inr(totals.total)}`}
-              className="relative flex items-center gap-2 bg-gold-400 hover:bg-gold-300 text-brand-950 font-extrabold rounded-xl px-3 sm:px-4 py-2.5 shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-white shrink-0 active:scale-95 transition">
+            <button key={cartBump} onClick={onOpenCart} aria-label={`Open cart, ${totals.count} items, ${inr(totals.total)}`}
+              className="relative flex items-center gap-2 bg-gold-400 hover:bg-gold-300 text-brand-950 font-extrabold rounded-xl px-3 sm:px-4 py-2.5 shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-white shrink-0 active:scale-95 transition animate-cartpop">
               <ShoppingCart size={19} />
               <span className="hidden sm:block text-sm leading-none text-left">
                 {totals.count > 0 ? <>{totals.count} item{totals.count > 1 ? 's' : ''}<span className="block text-[11px] font-bold">{inr(totals.total)}</span></> : 'Cart'}

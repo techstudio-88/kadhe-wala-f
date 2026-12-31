@@ -5,6 +5,21 @@ import { ENGRAVING_FEE, FREE_DELIVERY_ABOVE, PROMOS, SIZES, type BangleSize } fr
 import type { LangId } from '@/lib/i18n';
 
 export interface AppUser { name: string; email: string; phone: string }
+export type CustomerStatus = 'NORMAL' | 'HOLD' | 'BANNED';
+export interface ProductFlag { active?: boolean; featured?: boolean; stock?: number; price?: number }
+
+/** Applies admin product controls: inactive hidden, featured pinned first,
+ *  stock/price overrides. Generic over the catalogue Product shape. */
+export function applyProductFlags<T extends { id: string; price: number; stock: number }>(list: T[], flags: Record<string, ProductFlag>): T[] {
+  return list
+    .filter((p) => flags[p.id]?.active !== false)
+    .map((p) => {
+      const f = flags[p.id];
+      if (!f) return p;
+      return { ...p, ...(f.stock !== undefined ? { stock: f.stock } : {}), ...(f.price !== undefined ? { price: f.price } : {}) };
+    })
+    .sort((a, b) => Number(flags[b.id]?.featured === true) - Number(flags[a.id]?.featured === true));
+}
 
 export interface Personalisation { brideName: string; groomNote?: string; weddingDate?: string; boxColor?: string }
 export interface CartItem {
@@ -28,6 +43,10 @@ interface State {
   defaultSize: BangleSize; profile: { name: string; phone: string };
   addresses: Address[]; location: { pincode: string; area: string; city: string; eta: string; hub: string };
   lang: LangId; user: AppUser | null; langChosen: boolean;
+  landingSeen: boolean; customerStatus: CustomerStatus; productFlags: Record<string, ProductFlag>;
+  setLandingSeen: (v: boolean) => void; setCustomerStatus: (s: CustomerStatus) => void;
+  setProductFlag: (id: string, patch: ProductFlag) => void; hydrateProductFlags: (f: Record<string, ProductFlag>) => void;
+  cartBump: number;
   setLang: (l: LangId) => void; setUser: (u: AppUser | null) => void; setLangChosen: (v: boolean) => void;
   toasts: { id: number; msg: string; kind: 'ok' | 'err' | 'info' }[];
   pushToast: (msg: string, kind?: 'ok' | 'err' | 'info') => void; dismissToast: (id: number) => void;
@@ -58,14 +77,18 @@ export const useStore = create<State>()(persist((set, get) => ({
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })),
   updateOrderStatus: (id, status) => set((s) => ({ orders: s.orders.map((o) => o.id === id ? { ...o, status } : o) })),
   lang: 'en', user: null, langChosen: false,
+  landingSeen: false, customerStatus: 'NORMAL', productFlags: {}, cartBump: 0,
   setLang: (lang) => set({ lang }), setUser: (user) => set({ user }), setLangChosen: (langChosen) => set({ langChosen }),
+  setLandingSeen: (landingSeen) => set({ landingSeen }), setCustomerStatus: (customerStatus) => set({ customerStatus }),
+  setProductFlag: (id, patch) => set((s) => ({ productFlags: { ...s.productFlags, [id]: { ...(s.productFlags[id] || {}), ...patch } } })),
+  hydrateProductFlags: (flags) => set((s) => ({ productFlags: { ...s.productFlags, ...flags } })),
   query: '', category: 'all', mode: 'instant',
   setQuery: (query) => set({ query }), setCategory: (category) => set({ category }), setMode: (mode) => set({ mode }),
   addItem: (item, qty = 1) => set((s) => {
     const key = keyFor(item.productId, item.size, item.personalisation, item.custom?.shadeName);
     const ex = s.items.find((i) => i.key === key);
-    if (ex) return { items: s.items.map((i) => i.key === key ? { ...i, qty: Math.min(20, i.qty + qty) } : i) };
-    return { items: [...s.items, { ...item, key, qty }] };
+    if (ex) return { items: s.items.map((i) => i.key === key ? { ...i, qty: Math.min(20, i.qty + qty) } : i), cartBump: s.cartBump + 1 };
+    return { items: [...s.items, { ...item, key, qty }], cartBump: s.cartBump + 1 };
   }),
   inc: (key) => set((s) => ({ items: s.items.map((i) => i.key === key ? { ...i, qty: Math.min(20, i.qty + 1) } : i) })),
   dec: (key) => set((s) => ({ items: s.items.map((i) => i.key === key ? { ...i, qty: i.qty - 1 } : i).filter((i) => i.qty > 0) })),
@@ -97,7 +120,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   setLocation: (location) => set({ location }),
 }), {
   name: 'khanak-store-v1',
-  partialize: (s) => ({ items: s.items, promoCode: s.promoCode, orders: s.orders, wishlist: s.wishlist, defaultSize: s.defaultSize, profile: s.profile, addresses: s.addresses, location: s.location, lang: s.lang, user: s.user, langChosen: s.langChosen }),
+  partialize: (s) => ({ items: s.items, promoCode: s.promoCode, orders: s.orders, wishlist: s.wishlist, defaultSize: s.defaultSize, profile: s.profile, addresses: s.addresses, location: s.location, lang: s.lang, user: s.user, langChosen: s.langChosen, landingSeen: s.landingSeen, customerStatus: s.customerStatus, productFlags: s.productFlags }),
 }));
 
 export interface Totals { subtotal: number; mrpTotal: number; discount: number; deliveryFee: number; handlingFee: number; engravingFee: number; total: number; count: number; savings: number }

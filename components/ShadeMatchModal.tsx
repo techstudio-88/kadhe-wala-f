@@ -4,6 +4,7 @@ import { Camera, Check, Crown, Gem, ImagePlus, Loader2, Sparkles, Upload, X } fr
 import { PRODUCTS, SIZES, type BangleSize, type Product } from '@/data/catalog';
 import { useStore } from '@/store/cartStore';
 import { describeColor, inr, rgbCss, shade, toHex } from '@/lib/format';
+import { primeMedia } from '@/lib/geo';
 import BangleArt from './BangleArt';
 
 interface Swatch { rgb: [number, number, number]; name: string; share: number }
@@ -96,6 +97,8 @@ export default function ShadeMatchModal({ open, onClose, onAdded }: { open: bool
   };
 
   const onFile = (file: File | undefined) => {
+    // Camera/gallery permission is asked at use-time, not upfront.
+    void primeMedia('video').catch(() => {});
     if (!file || !file.type.startsWith('image/')) return;
     const url = URL.createObjectURL(file);
     setPreview(url); setFileName(file.name); setBusy(true); setSuggestions([]);
