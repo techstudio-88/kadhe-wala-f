@@ -1,0 +1,7 @@
+{
+  "$comment": "Mirror of drizzle.config.ts for tooling that expects JSON config. The typed config is authoritative.",
+  "schema": "./lib/db/schema.ts",
+  "out": "./drizzle",
+  "dialect": "postgresql",
+  "dbCredentials": { "url": "" }
+}

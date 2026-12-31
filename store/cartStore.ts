@@ -18,7 +18,7 @@ export interface Order {
   id: string; items: CartItem[]; subtotal: number; discount: number; promoCode?: string;
   deliveryFee: number; handlingFee: number; engravingFee: number; total: number;
   name: string; phone: string; address: string; pincode: string; city: string;
-  payment: string; etaLabel: string; hasCustom: boolean; createdAt: number; hub: string;
+  payment: string; etaLabel: string; hasCustom: boolean; createdAt: number; hub: string; status?: string;
 }
 export interface Address { id: string; label: string; line: string; pincode: string; city: string }
 export type Mode = 'instant' | 'custom' | 'boutique';
@@ -29,6 +29,9 @@ interface State {
   addresses: Address[]; location: { pincode: string; area: string; city: string; eta: string; hub: string };
   lang: LangId; user: AppUser | null; langChosen: boolean;
   setLang: (l: LangId) => void; setUser: (u: AppUser | null) => void; setLangChosen: (v: boolean) => void;
+  toasts: { id: number; msg: string; kind: 'ok' | 'err' | 'info' }[];
+  pushToast: (msg: string, kind?: 'ok' | 'err' | 'info') => void; dismissToast: (id: number) => void;
+  updateOrderStatus: (id: string, status: string) => void;
   // transient UI (not persisted)
   query: string; category: string; mode: Mode;
   setQuery: (q: string) => void; setCategory: (c: string) => void; setMode: (m: Mode) => void;
@@ -50,6 +53,10 @@ export const useStore = create<State>()(persist((set, get) => ({
   defaultSize: '2-4', profile: { name: '', phone: '' },
   addresses: [{ id: 'a1', label: 'Home', line: 'House 12, Civil Lines, Near Clock Tower', pincode: '244001', city: 'Moradabad' }],
   location: { pincode: '244001', area: 'Civil Lines', city: 'Moradabad', eta: '2-3 days', hub: 'Moradabad Mini Hub' },
+  toasts: [],
+  pushToast: (msg, kind = 'ok') => { const id = Date.now() + Math.random(); set((s) => ({ toasts: [...s.toasts.slice(-3), { id, msg, kind }] })); setTimeout(() => get().dismissToast(id), 3600); },
+  dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })),
+  updateOrderStatus: (id, status) => set((s) => ({ orders: s.orders.map((o) => o.id === id ? { ...o, status } : o) })),
   lang: 'en', user: null, langChosen: false,
   setLang: (lang) => set({ lang }), setUser: (user) => set({ user }), setLangChosen: (langChosen) => set({ langChosen }),
   query: '', category: 'all', mode: 'instant',

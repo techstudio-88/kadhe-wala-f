@@ -8,6 +8,8 @@ import CartDrawer from '@/components/CartDrawer';
 import ShadeMatchModal from '@/components/ShadeMatchModal';
 import PersonalizeModal from '@/components/PersonalizeModal';
 import OrderModal from '@/components/OrderModal';
+import WhatsAppFloat from '@/components/WhatsAppFloat';
+import ToastViewport from '@/components/ToastViewport';
 import BoutiquePanel from '@/components/BoutiquePanel';
 import Splash from '@/components/Splash';
 import AuthScreen from '@/components/AuthScreen';
@@ -48,6 +50,7 @@ export default function Home() {
   const user = useStore((s) => s.user); const setUser = useStore((s) => s.setUser);
   const langChosen = useStore((s) => s.langChosen); const setLangChosen = useStore((s) => s.setLangChosen);
   const applyPromo = useStore((s) => s.applyPromo);
+  const pushToast = useStore((s) => s.pushToast);
 
   const [boot, setBoot] = useState<'splash' | 'onboard' | 'auth' | 'app'>('splash');
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
@@ -66,6 +69,26 @@ export default function Home() {
       .then((d) => { if (alive && Array.isArray(d.products) && d.products.length) setProducts(d.products); })
       .catch(() => { /* local catalogue is the source of truth on first paint */ });
     return () => { alive = false; };
+  }, []);
+
+  // Google OAuth return: /?google=ok&email=...&name=... (callback redirects here)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const g = params.get('google');
+    if (!g) return;
+    if (g === 'ok') {
+      const email = params.get('email') || '';
+      const name = params.get('name') || 'Google User';
+      setUser({ name, email, phone: '' });
+      setLangChosen(true);
+      pushToast(`Welcome, ${name.split(' ')[0]}! Google se login ho gaya. 🎉`);
+    } else if (g === 'not-configured') {
+      pushToast('Google login abhi configure nahi hai — email se login karo.', 'err');
+    } else {
+      pushToast('Google login pura nahi hua — dobara try karo ya email use karo.', 'err');
+    }
+    window.history.replaceState({}, '', window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -98,17 +121,17 @@ export default function Home() {
   const banners = [
     {
       eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'),
-      cta: t(lang, 'hero1c'), icon: <Camera size={20} />, cls: 'from-brand-900 via-brand-700 to-brand-500',
+      cta: t(lang, 'hero1c'), icon: <Camera size={20} />, cls: 'from-brand-900 via-brand-700 to-brand-500', img: '/images/custom/01.jpg',
       onClick: () => setShadeOpen(true),
     },
     {
       eyebrow: 'Firozabad Karkhana Direct', title: t(lang, 'hero2t'), sub: t(lang, 'hero2s'),
-      cta: t(lang, 'hero2c'), icon: <Factory size={20} />, cls: 'from-emerald-950 via-emerald-800 to-emerald-600',
+      cta: t(lang, 'hero2c'), icon: <Factory size={20} />, cls: 'from-emerald-950 via-emerald-800 to-emerald-600', img: '/images/glass/06.jpg',
       onClick: () => { setMode('instant'); setCategory('glass'); scrollGrid(); },
     },
     {
       eyebrow: 'Bridal Keepsake', title: t(lang, 'hero3t'), sub: t(lang, 'hero3s'),
-      cta: t(lang, 'hero3c'), icon: <Gift size={20} />, cls: 'from-gold-700 via-gold-600 to-gold-400 text-brand-950',
+      cta: t(lang, 'hero3c'), icon: <Gift size={20} />, cls: 'from-gold-700 via-gold-600 to-gold-400 text-brand-950', img: '/images/velvet/02.jpg',
       onClick: () => { setMode('instant'); setCategory('velvet'); scrollGrid(); },
     },
   ];
@@ -116,8 +139,8 @@ export default function Home() {
   const offerSlides: OfferSlide[] = [
     { id: 'promo-bride', eyebrow: 'Promo · Tap to apply', title: 'BRIDE10 — 10% OFF', sub: 'Bridal orders over ₹999 par flat 10% off (max ₹250). Cart mein auto-apply ho jayega.', cta: 'Apply BRIDE10', cls: 'from-brand-900 via-brand-700 to-brand-500', icon: 'percent', onClick: () => setToast(applyPromo('BRIDE10')) },
     { id: 'promo-first', eyebrow: 'New here?', title: 'FIRST50 — ₹50 OFF', sub: 'Pehle order par ₹50 off, ₹499+ ke orders par. Kada pair se shuruaat karo.', cta: 'Apply FIRST50', cls: 'from-emerald-950 via-emerald-800 to-emerald-600', icon: 'percent', onClick: () => setToast(applyPromo('FIRST50')) },
-    { id: 'shade', eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'), cta: t(lang, 'hero1c'), cls: 'from-fuchsia-950 via-fuchsia-800 to-fuchsia-600', icon: 'camera', onClick: () => setShadeOpen(true) },
-    { id: 'boutique', eyebrow: 'Boutique B2B', title: 'Karkhana Sample Packs', sub: '₹999 se shuruaat — 12 styles test karo, phir bulk lot lo. GST invoice included.', cta: 'Boutique mode kholo', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'factory', onClick: () => { setMode('boutique'); document.getElementById('boutique')?.scrollIntoView({ behavior: 'smooth' }); } },
+    { id: 'shade', eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'), cta: t(lang, 'hero1c'), cls: 'from-fuchsia-950 via-fuchsia-800 to-fuchsia-600', icon: 'camera', image: '/images/custom/03.jpg', onClick: () => setShadeOpen(true) },
+    { id: 'boutique', eyebrow: 'Boutique B2B', title: 'Karkhana Sample Packs', sub: '₹999 se shuruaat — 12 styles test karo, phir bulk lot lo. GST invoice included.', cta: 'Boutique mode kholo', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'factory', image: '/images/bridal/06.jpg', onClick: () => { setMode('boutique'); document.getElementById('boutique')?.scrollIntoView({ behavior: 'smooth' }); } },
   ];
 
   if (boot === 'splash') return <Splash onDone={() => setBoot(!langChosen ? 'onboard' : user ? 'app' : 'auth')} />;
@@ -170,11 +193,15 @@ export default function Home() {
           <section className="grid md:grid-cols-3 gap-2.5 sm:gap-3.5" aria-label="Offers">
             {banners.map((b, i) => (
               <button key={b.title} onClick={b.onClick} style={{ transitionDelay: `${i * 60}ms` }} className={`relative overflow-hidden rounded-3xl p-4 sm:p-5 text-left bg-gradient-to-br ${b.cls} text-white shadow-card hover:shadow-pop hover:-translate-y-1 hover:scale-[1.02] transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600`}>
-                <span className="w-10 h-10 rounded-2xl bg-white/15 grid place-items-center mb-2.5 animate-floaty" style={{ animationDelay: `${i * 400}ms` }}>{b.icon}</span>
-                <span className="block text-[10px] font-extrabold tracking-[.16em] uppercase opacity-80">{b.eyebrow}</span>
-                <span className="block text-lg sm:text-xl font-black leading-tight mt-0.5">{b.title}</span>
-                <span className="block text-xs opacity-85 mt-1 leading-relaxed">{b.sub}</span>
-                <span className="inline-flex items-center gap-1 mt-3 text-xs font-extrabold bg-white text-brand-900 rounded-full px-3 py-1.5">{b.cta} <ArrowRight size={13} /></span>
+                {'img' in b && b.img && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={b.img} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover opacity-30 group-hover:scale-105 transition-transform duration-700" loading="lazy" />
+                )}
+                <span className="relative w-10 h-10 rounded-2xl bg-white/15 grid place-items-center mb-2.5 animate-floaty" style={{ animationDelay: `${i * 400}ms` }}>{b.icon}</span>
+                <span className="relative block text-[10px] font-extrabold tracking-[.16em] uppercase opacity-80">{b.eyebrow}</span>
+                <span className="relative block text-lg sm:text-xl font-black leading-tight mt-0.5">{b.title}</span>
+                <span className="relative block text-xs opacity-85 mt-1 leading-relaxed">{b.sub}</span>
+                <span className="relative inline-flex items-center gap-1 mt-3 text-xs font-extrabold bg-white text-brand-900 rounded-full px-3 py-1.5">{b.cta} <ArrowRight size={13} /></span>
               </button>
             ))}
           </section>
@@ -286,6 +313,8 @@ export default function Home() {
       <ShadeMatchModal open={shadeOpen} onClose={() => setShadeOpen(false)} onAdded={() => { setToast('Your shade-matched set is in the cart — bespoke making starts after checkout.'); setCartOpen(true); }} />
       <PersonalizeModal product={personalise} onClose={() => setPersonalise(null)} onAdded={() => { setToast('Personalised velvet box added to your cart.'); setCartOpen(true); }} />
       <OrderModal open={accountOpen} onClose={() => setAccountOpen(false)} initialOrderId={trackOrderId} onCartOpen={() => setCartOpen(true)} onLogout={() => { setBoot('auth'); }} />
+      <WhatsAppFloat />
+      <ToastViewport />
     </div>
   );
 }

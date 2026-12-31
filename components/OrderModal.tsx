@@ -6,6 +6,7 @@ import { SIZES, type BangleSize } from '@/data/catalog';
 import { TRACKING_STEPS, trackingStep, useStore, type Order } from '@/store/cartStore';
 import { inr } from '@/lib/format';
 import BangleArt from './BangleArt';
+import OrderTimeline from './OrderTimeline';
 
 function Timeline({ order, now }: { order: Order; now: number }) {
   const step = trackingStep(order, now);
@@ -145,7 +146,7 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
                       ))}
                       {selected.engravingFee > 0 && <p className="text-xs font-semibold text-gold-700">Includes velvet-box engraving {inr(selected.engravingFee)}</p>}
                     </div>
-                    <Timeline order={selected} now={now} />
+                    <OrderTimeline order={selected} now={now} />
                     <p className="text-[11px] text-neutral-400 mt-3">Live demo timing is accelerated so you can watch every step — real orders reach you in {selected.hasCustom ? '4-6 days (made to order)' : '2-4 days'}.</p>
                     <p className="text-xs text-neutral-500 mt-2 flex gap-1.5"><MapPin size={13} className="shrink-0 mt-0.5 text-brand-600" /> {selected.address}, {selected.city} — {selected.pincode}</p>
                   </div>

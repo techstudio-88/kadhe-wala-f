@@ -66,6 +66,7 @@ const SAMPLES: { label: string; rgb: [number, number, number] }[] = [
 
 export default function ShadeMatchModal({ open, onClose, onAdded }: { open: boolean; onClose: () => void; onAdded: () => void }) {
   const addItem = useStore((s) => s.addItem);
+  const profile = useStore((s) => s.profile); const appUser = useStore((s) => s.user);
   const defaultSize = useStore((s) => s.defaultSize);
   const [preview, setPreview] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
@@ -127,6 +128,15 @@ export default function ShadeMatchModal({ open, onClose, onAdded }: { open: bool
   const addCustom = () => {
     if (!picked) return;
     const price = style.price + finish.delta;
+    // Persist the match request (Supabase when configured, else server book)
+    // so the admin panel can review/proof it before the karkhana makes it.
+    void fetch('/api/match-requests', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        customerName: appUser?.name || profile.name || '', email: appUser?.email || '', phone: profile.phone || '',
+        shadeName: picked.name, shadeCss: rgbCss(...picked.rgb), style: style.label, finish: finish.label, size,
+      }),
+    }).catch(() => {});
     addItem({
       productId: 'custom-' + style.id, name: `${picked.name} ${style.label} — Lehenga Matched`,
       pack: `Custom made-to-shade · ${style.note}`, price, mrp: Math.round(price * 1.6),

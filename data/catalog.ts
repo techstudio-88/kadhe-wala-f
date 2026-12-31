@@ -20,7 +20,7 @@ export interface Product {
   id: string; name: string; pack: string; category: Exclude<CategoryId, 'all'>;
   price: number; mrp: number; etaLabel: string; instant: boolean;
   rating: number; reviews: number; badge?: string; desc: string;
-  colors: [string, string, string]; art: ArtKind; personalisable?: boolean; stock: number;
+  colors: [string, string, string]; art: ArtKind; personalisable?: boolean; stock: number; image?: string;
 }
 export const SIZES = ['2-2', '2-4', '2-6', '2-8', '2-10'] as const;
 export type BangleSize = (typeof SIZES)[number];
@@ -52,6 +52,30 @@ export const PRODUCTS: Product[] = [
   P({ id: 'p23', name: 'Engraved Kada — Name Band', pack: 'Single kada · custom', category: 'kade', price: 1199, mrp: 1999, etaLabel: 'MADE IN 3-5 DAYS', instant: false, rating: 4.7, reviews: 367, badge: 'Custom', desc: 'Your name or wedding date etched inside the kada band.', colors: ['#ddb458', '#966a1c', '#7e1a3a'], art: 'kada', personalisable: true, stock: 80 }),
   P({ id: 'p24', name: 'Mini Velvet Pouch — Sindoor & Bangle Safe', pack: 'Pouch · drawstring', category: 'velvet', price: 299, mrp: 499, etaLabel: '2-3 DAYS', instant: true, rating: 4.5, reviews: 2088, desc: 'Small embroidered velvet pouch for bangles, sindoor dibbi and keepsakes.', colors: ['#9c2349', '#ddb458', '#470f22'], art: 'box', stock: 240 }),
 ];
+
+
+/** Real web-sourced product photography, organised 6-7 images per type.
+ *  Each product draws from its category pool in rotation; the SVG
+ *  BangleArt remains as an instant fallback if an image fails to load. */
+export const IMAGE_POOL: Record<string, string[]> = {
+  bridal: ['/images/bridal/01.jpg', '/images/bridal/02.jpg', '/images/bridal/03.jpg', '/images/bridal/04.jpg', '/images/bridal/05.jpg', '/images/bridal/06.jpg', '/images/bridal/07.jpg'],
+  glass: ['/images/glass/01.jpg', '/images/glass/02.jpg', '/images/glass/03.jpg', '/images/glass/04.jpg', '/images/glass/05.jpg', '/images/glass/06.jpg', '/images/glass/07.jpg'],
+  kade: ['/images/kade/01.jpg', '/images/kade/02.jpg', '/images/kade/03.jpg', '/images/kade/04.jpg', '/images/kade/05.jpg', '/images/kade/06.jpg'],
+  kangan: ['/images/kangan/01.jpg', '/images/kangan/02.jpg', '/images/kangan/03.jpg', '/images/kangan/04.jpg', '/images/kangan/05.jpg', '/images/kangan/06.jpg'],
+  velvet: ['/images/velvet/01.jpg', '/images/velvet/02.jpg', '/images/velvet/03.jpg', '/images/velvet/04.jpg', '/images/velvet/05.jpg', '/images/velvet/06.jpg'],
+  custom: ['/images/custom/01.jpg', '/images/custom/02.jpg', '/images/custom/03.jpg', '/images/custom/04.jpg', '/images/custom/05.jpg', '/images/custom/06.jpg'],
+  festive: ['/images/festive/01.jpg', '/images/festive/02.jpg', '/images/festive/03.jpg', '/images/festive/04.jpg', '/images/festive/05.jpg', '/images/festive/06.jpg'],
+  daily: ['/images/daily/01.jpg', '/images/daily/02.jpg', '/images/daily/03.jpg', '/images/daily/04.jpg', '/images/daily/05.jpg', '/images/daily/06.jpg'],
+  gifting: ['/images/gifting/01.jpg', '/images/gifting/02.jpg', '/images/gifting/03.jpg', '/images/gifting/04.jpg', '/images/gifting/05.jpg', '/images/gifting/06.jpg'],
+};
+const poolSeen: Record<string, number> = {};
+PRODUCTS.forEach((prod) => {
+  const pool = IMAGE_POOL[prod.category] || IMAGE_POOL.bridal;
+  const idx = poolSeen[prod.category] || 0;
+  prod.image = pool[idx % pool.length];
+  poolSeen[prod.category] = idx + 1;
+});
+export const poolFor = (category: string): string[] => IMAGE_POOL[category] || IMAGE_POOL.bridal;
 
 export interface Promo { code: string; label: string; kind: 'pct' | 'flat'; value: number; min: number; cap?: number }
 export const PROMOS: Promo[] = [
