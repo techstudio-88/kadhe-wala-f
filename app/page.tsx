@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-import { ArrowRight, BadgeCheck, Camera, Factory, Gift, Mail, MessageCircle, ShieldCheck, ShoppingCart, Sparkles, Timer, Truck } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Camera, Eye, Factory, Gift, Mail, MessageCircle, ShieldCheck, ShoppingCart, Sparkles, Timer, Truck, X } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import CategoryRail from '@/components/CategoryRail';
 import ProductGrid from '@/components/ProductGrid';
@@ -96,7 +96,7 @@ export default function Home() {
         setCustomerStatus(d.status);
         if (d.status === 'BANNED') {
           setUser(null); setCustomerStatus('NORMAL'); setBoot('auth');
-          pushToast('Ye account band hai — login nahi ho sakta. Support ko WhatsApp karke appeal karo.', 'err');
+          pushToast('This account is blocked — login is not possible. Please appeal on WhatsApp to support.', 'err');
         }
       })
       .catch(() => {});
@@ -130,11 +130,11 @@ export default function Home() {
       const name = params.get('name') || 'Google User';
       setUser({ name, email, phone: '' });
       setLangChosen(true);
-      pushToast(`Welcome, ${name.split(' ')[0]}! Google se login ho gaya. 🎉`);
+      pushToast(`Welcome, ${name.split(' ')[0]}! Logged in with Google.`);
     } else if (g === 'not-configured') {
-      pushToast('Google login abhi configure nahi hai — email se login karo.', 'err');
+      pushToast('Google login is not configured yet — please log in with email.', 'err');
     } else {
-      pushToast('Google login pura nahi hua — dobara try karo ya email use karo.', 'err');
+      pushToast('Google login could not be completed — please try again or use email.', 'err');
     }
     window.history.replaceState({}, '', window.location.pathname);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -168,13 +168,37 @@ export default function Home() {
   const scrollGrid = () => document.getElementById('grid')?.scrollIntoView({ behavior: 'smooth' });
 
   const offerSlides: OfferSlide[] = [
-    { id: 'promo-bride', eyebrow: 'Promo · Tap to apply', title: 'BRIDE10 — 10% OFF', sub: 'Bridal orders over ₹999 par flat 10% off (max ₹250). Cart mein auto-apply ho jayega.', cta: 'Apply BRIDE10', cls: 'from-brand-900 via-brand-700 to-brand-500', icon: 'percent', onClick: () => setToast(applyPromo('BRIDE10')) },
+    { id: 'promo-bride', eyebrow: 'Promo · Tap to apply', title: 'BRIDE10 — 10% OFF', sub: 'Flat 10% off on bridal orders over ₹999 (max ₹250). Auto-applies in your cart.', cta: 'Apply BRIDE10', cls: 'from-brand-900 via-brand-700 to-brand-500', icon: 'percent', onClick: () => setToast(applyPromo('BRIDE10')) },
     { id: 'promo-first', eyebrow: 'New here?', title: 'FIRST50 — ₹50 OFF', sub: 'Pehle order par ₹50 off, ₹499+ ke orders par. Kada pair se shuruaat karo.', cta: 'Apply FIRST50', cls: 'from-emerald-950 via-emerald-800 to-emerald-600', icon: 'percent', onClick: () => setToast(applyPromo('FIRST50')) },
     { id: 'shade', eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'), cta: t(lang, 'hero1c'), cls: 'from-fuchsia-950 via-fuchsia-800 to-fuchsia-600', icon: 'camera', image: '/images/custom/03.jpg', onClick: () => setShadeOpen(true) },
     { id: 'boutique', eyebrow: 'Boutique B2B', title: 'Karkhana Sample Packs', sub: '₹999 se shuruaat — 12 styles test karo, phir bulk lot lo. GST invoice included.', cta: 'Boutique mode kholo', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'factory', image: '/images/bridal/06.jpg', onClick: () => { setMode('boutique'); document.getElementById('boutique')?.scrollIntoView({ behavior: 'smooth' }); } },
     { id: 'karkhana', eyebrow: 'Firozabad Karkhana Direct', title: 'Glass chudi — factory rate par', sub: 'Beech ke dealer hatao. Karkhane se seedha glass chudi dozen sirf ₹299 se, 2–4 din mein delivery.', cta: 'Glass chudi dekho', cls: 'from-emerald-950 via-emerald-800 to-emerald-600', icon: 'factory', image: '/images/glass/06.jpg', onClick: () => { setCategory('glass'); scrollGrid(); } },
     { id: 'velvet', eyebrow: 'Bridal Keepsake', title: 'Velvet box par naam engraving', sub: 'Bride ka naam + wedding date gold-foil mein — pehle spelling proof, phir packing. Shaadi ka perfect gift.', cta: 'Velvet boxes dekho', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'gift', image: '/images/velvet/02.jpg', onClick: () => { setCategory('velvet'); scrollGrid(); } },
   ];
+
+  const [recentPop, setRecentPop] = useState<Product | null>(null);
+  useEffect(() => {
+    if (boot === 'splash') return;
+    try {
+      if (sessionStorage.getItem('khanak-recent-pop-dismissed')) return;
+      const raw: unknown = JSON.parse(sessionStorage.getItem('khanak-recent') || '[]');
+      const ids: string[] = (Array.isArray(raw) ? raw : []).filter((x: any) => typeof x === 'string');
+      const first = ids.map((id) => PRODUCTS.find((pp) => pp.id === id)).find(Boolean) as Product | undefined;
+      if (!first) return;
+      const t = setTimeout(() => setRecentPop(first), 1600);
+      return () => clearTimeout(t);
+    } catch { /* private mode */ }
+  }, [boot]);
+  const dismissRecentPop = () => {
+    setRecentPop(null);
+    try { sessionStorage.setItem('khanak-recent-pop-dismissed', '1'); } catch { /* private mode */ }
+  };
+  const addRecentPop = () => {
+    if (!recentPop) return;
+    useStore.getState().addItem({ productId: recentPop.id, name: recentPop.name, pack: recentPop.pack, price: recentPop.price, mrp: recentPop.mrp, size: '2-4', etaLabel: recentPop.etaLabel, instant: recentPop.instant, art: recentPop.art, colors: recentPop.colors }, 1);
+    dismissRecentPop();
+    setCartOpen(true);
+  };
 
   if (boot === 'splash') return <Splash onDone={() => { setSplashSeen(true); setBoot(nextBoot()); }} />;
 
@@ -223,24 +247,14 @@ export default function Home() {
               { icon: <ShieldCheck size={17} />, t: 'UPI · Card · COD', s: 'GST invoice on request' },
             ].map((x) => (
               <div key={x.t} className="bg-white border border-brand-100 rounded-2xl px-3 py-2.5 flex items-center gap-2.5 hover:shadow-card hover:-translate-y-0.5 transition-all duration-300">
-                <span className="w-9 h-9 rounded-full bg-brand-50 text-brand-700 grid place-items-center shrink-0">{x.icon}</span>
+                <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-900 text-gold-300 grid place-items-center shrink-0 shadow-card">{x.icon}</span>
                 <span><span className="block text-xs font-extrabold leading-tight">{x.t}</span><span className="block text-[11px] text-neutral-400">{x.s}</span></span>
               </div>
             ))}
           </section>
         </Reveal>
 
-          <Link href="/sell" className="group relative block overflow-hidden rounded-3xl mt-6 shadow-card animate-rise focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/custom/02.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-35 transition-transform duration-700 group-hover:scale-105" />
-            <span className="absolute inset-0 bg-gradient-to-r from-brand-950/90 via-brand-900/70 to-transparent" aria-hidden />
-            <span className="relative block p-5 sm:p-7">
-              <span className="text-[11px] font-extrabold tracking-[.2em] uppercase text-gold-300">Seller Programme</span>
-              <span className="block text-white text-2xl sm:text-3xl font-black mt-1">Dukandaar, Godown ya Karkhana hai?</span>
-              <span className="block text-brand-100 text-sm mt-1 max-w-md">Khanak par apna stock list karo — poore Bharat ke customers tak pahuncho, weekly payments ke saath.</span>
-              <span className="inline-flex items-center gap-2 mt-4 px-5 py-3 rounded-xl bg-gold-400 text-brand-950 font-extrabold text-sm group-hover:brightness-105 active:scale-95 transition">Seller bano <ArrowRight size={16} /></span>
-            </span>
-          </Link>
+          
 
         {mode === 'boutique' ? (
 
@@ -293,22 +307,53 @@ export default function Home() {
           <div className="flex flex-wrap items-center gap-3">
             <span className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 grid place-items-center shrink-0"><MessageCircle size={20} /></span>
             <div className="flex-1 min-w-[200px]">
-              <h2 className="font-extrabold">Kuch poochna hai? Hum yahi hain.</h2>
+              <h2 className="font-extrabold">Have a question? We are right here.</h2>
               <p className="text-xs text-neutral-500 mt-0.5">Order, size, breakage ya bulk — subah 9 se raat 9, WhatsApp par turant jawab milta hai.</p>
             </div>
             <span className="flex flex-wrap gap-2">
-              <a href="https://wa.me/918859985492?text=Namaste%20Khanak!%20Mujhe%20bangles%20ke%20baare%20mein%20kuch%20poochna%20hai." target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#128C4B] text-white text-sm font-extrabold hover:bg-[#0e7a3f] active:scale-95 transition"><MessageCircle size={15} /> WhatsApp · 88599 85492</a>
+              <a href="https://wa.me/918859985492?text=Hello%20Khanak!%20I%20have%20a%20question%20about%20bangles." target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#128C4B] text-white text-sm font-extrabold hover:bg-[#0e7a3f] active:scale-95 transition"><MessageCircle size={15} /> WhatsApp · 88599 85492</a>
               <a href="mailto:techstudio7808@gmail.com" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-brand-200 text-brand-700 text-sm font-extrabold hover:bg-brand-50 active:scale-95 transition"><Mail size={15} /> techstudio7808@gmail.com</a>
             </span>
           </div>
         </section>
       </main>
-      <Footer />
+      <Link href="/sell" className="group relative block overflow-hidden rounded-full mt-6 shadow-card animate-rise focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/custom/02.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-35 transition-transform duration-700 group-hover:scale-105" />
+            <span className="absolute inset-0 bg-gradient-to-r from-brand-950/90 via-brand-900/70 to-transparent" aria-hidden />
+            <span className="relative block p-5 sm:p-7">
+              <span className="text-[11px] font-extrabold tracking-[.2em] uppercase text-gold-300">Seller Programme</span>
+              <span className="block text-white text-2xl sm:text-3xl font-black mt-1">Run a shop, godown or karkhana?</span>
+              <span className="block text-brand-100 text-xs mt-1 max-w-md">Khanak par apna stock list karo — poore Bharat ke customers tak pahuncho, weekly payments ke saath.</span>
+              <span className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-xl bg-gold-400 text-brand-950 font-extrabold text-xs group-hover:brightness-105 active:scale-95 transition">Become a seller <ArrowRight size={16} /></span>
+            </span>
+          </Link>
+          {recentPop && (
+          <div className="fixed inset-x-3 bottom-28 lg:bottom-6 lg:inset-x-auto lg:right-6 lg:w-[380px] z-[55] bg-white border border-brand-100 shadow-pop rounded-3xl p-3.5 flex gap-3 items-start animate-rise" role="dialog" aria-label="Your last viewed product">
+            {recentPop.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={recentPop.image} alt="" className="w-14 h-14 rounded-2xl object-cover shrink-0" />
+            ) : (
+              <span className="w-14 h-14 rounded-2xl bg-brand-50 grid place-items-center shrink-0"><Eye size={20} className="text-brand-600" /></span>
+            )}
+            <div className="flex-1 min-w-0">
+              <p className="text-[10px] font-extrabold tracking-[.18em] text-brand-600 uppercase">Your cart is waiting</p>
+              <p className="text-sm font-extrabold truncate mt-0.5">{recentPop.name}</p>
+              <p className="text-xs text-neutral-500">{inr(recentPop.price)} <s>{inr(recentPop.mrp)}</s> · you viewed this recently</p>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                <button onClick={addRecentPop} className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-brand-700 text-white text-xs font-extrabold hover:bg-brand-800 active:scale-95 transition"><ShoppingCart size={13} /> Add to cart</button>
+                <a href={`https://wa.me/918859985492?text=${encodeURIComponent(`Hello Khanak! I was looking at "${recentPop.name}" — my cart is waiting. Please help me finish my order.`)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-[#128C4B] text-white text-xs font-extrabold hover:bg-[#0e7a3f] active:scale-95 transition"><MessageCircle size={13} /> WhatsApp reminder</a>
+              </div>
+            </div>
+            <button onClick={dismissRecentPop} aria-label="Dismiss" className="p-1.5 rounded-full hover:bg-neutral-100 text-neutral-400 shrink-0"><X size={16} /></button>
+          </div>
+        )}
+          <Footer />
 
       <footer className="bg-brand-950 text-brand-100">
         <div className="max-w-7xl mx-auto px-4 py-8 grid sm:grid-cols-4 gap-6 text-sm">
           <div>
-            <p className="text-xl font-black text-white">khanak<span className="text-gold-400">.</span></p>
+            <p className="text-xl font-black text-white">khanak</p>
             <p className="text-xs text-brand-200 mt-1.5 leading-relaxed">Kade, kangan & bangles at quick-commerce speed — from Firozabad’s karkhanas to your wrist, and made-to-shade for your big day.</p>
           </div>
           <nav aria-label="Shop"><p className="font-extrabold text-white mb-2">Shop</p>

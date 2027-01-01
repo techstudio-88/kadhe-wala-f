@@ -3,25 +3,23 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BadgePercent, Camera, ChevronLeft, ChevronRight, Factory, Gift } from 'lucide-react';
 import { t, type LangId } from '@/lib/i18n';
 
-/** Blinkit/Flipkart-Mint style auto-sliding offer cards (the strip that
- *  lives under search): auto-advances, swipeable, dot + progress indicators,
- *  pauses on hover/touch. Tap a card to act on it. */
+/** Auto-sliding "Offers for you" carousel: full-bleed photos with a readable
+ *  gradient panel, solid icon badge, CTA pill, swipe + arrows + progress. */
 export interface OfferSlide { id: string; eyebrow: string; title: string; sub: string; cta: string; cls: string; icon: 'camera' | 'factory' | 'gift' | 'percent'; onClick: () => void; image?: string }
 
-const ICONS = { camera: <Camera size={22} />, factory: <Factory size={22} />, gift: <Gift size={22} />, percent: <BadgePercent size={22} /> };
+const ICONS = { camera: <Camera size={19} />, factory: <Factory size={19} />, gift: <Gift size={19} />, percent: <BadgePercent size={19} /> };
 
 export default function OfferCarousel({ slides, lang, heading }: { slides: OfferSlide[]; lang: LangId; heading?: string }) {
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchX = useRef<number | null>(null);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const go = useCallback((n: number) => setIdx((i) => (i + n + slides.length) % slides.length), [slides.length]);
 
   useEffect(() => {
     if (paused) return;
-    timer.current = setInterval(() => go(1), 3200);
-    return () => { if (timer.current) clearInterval(timer.current); };
+    const t = setInterval(() => go(1), 3400);
+    return () => clearInterval(t);
   }, [paused, go, idx]);
 
   const s = slides[idx];
@@ -47,31 +45,29 @@ export default function OfferCarousel({ slides, lang, heading }: { slides: Offer
           if (Math.abs(dx) > 42) go(dx < 0 ? 1 : -1);
           touchX.current = null;
         }}>
-        <button key={s.id} onClick={s.onClick} className={`relative w-full text-left bg-gradient-to-br ${s.cls} text-white p-4 sm:p-5 animate-slideOffers hover:brightness-[1.05] transition overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600`}>
+        <button key={s.id} onClick={s.onClick} className="relative w-full text-left text-white animate-slideOffers hover:brightness-[1.04] transition overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600" aria-label={`${s.title} — ${s.cta}`}>
+          <span className={`absolute inset-0 bg-gradient-to-br ${s.cls}`} aria-hidden />
           {s.image && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={s.image} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover opacity-35" loading="lazy" />
+            <img src={s.image} alt="" aria-hidden className="absolute inset-y-0 right-0 w-[58%] sm:w-[50%] h-full object-cover" loading="lazy" />
           )}
-          <span className="relative flex items-start gap-3">
-            <span className="w-11 h-11 rounded-2xl bg-white/15 grid place-items-center shrink-0 animate-wiggle">{ICONS[s.icon]}</span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-[10px] font-extrabold tracking-[.18em] uppercase opacity-80">{s.eyebrow}</span>
-              <span className="block text-lg sm:text-[22px] font-black leading-tight mt-0.5">{s.title}</span>
-              <span className="block text-xs sm:text-sm opacity-85 mt-1 leading-relaxed line-clamp-2">{s.sub}</span>
-              <span className="inline-block mt-2.5 text-xs font-extrabold bg-white text-brand-900 rounded-full px-3 py-1.5 shadow">{s.cta}</span>
-            </span>
+          <span className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" aria-hidden />
+          <span className="absolute top-3 right-3 w-10 h-10 rounded-full bg-white text-brand-800 grid place-items-center shadow-pop shrink-0" aria-hidden>{ICONS[s.icon]}</span>
+          <span className="relative flex flex-col justify-center h-40 sm:h-44 p-4 sm:p-5 max-w-[80%] sm:max-w-[66%]">
+            <span className="block text-[10px] font-extrabold tracking-[.18em] uppercase text-gold-300">{s.eyebrow}</span>
+            <span className="block text-xl sm:text-2xl font-black leading-tight mt-1">{s.title}</span>
+            <span className="block text-xs sm:text-sm text-white/85 mt-1 leading-relaxed line-clamp-2">{s.sub}</span>
+            <span className="inline-flex self-start items-center mt-3 text-xs font-extrabold bg-white text-brand-900 rounded-full px-3.5 py-1.5 shadow">{s.cta}</span>
           </span>
         </button>
 
-        {/* progress segments */}
         <div className="absolute bottom-2.5 right-4 flex gap-1.5" aria-hidden>
           {slides.map((sl, i) => (
             <button key={sl.id} onClick={() => setIdx(i)} aria-label={`Offer ${i + 1}`} className={`h-1.5 rounded-full transition-all duration-500 ${i === idx ? 'w-6 bg-white' : 'w-1.5 bg-white/40 hover:bg-white/70'}`} />
           ))}
         </div>
-        {/* auto-play progress bar */}
-        <div className="absolute bottom-0 left-0 h-[3px] bg-white/25 w-full" aria-hidden>
-          <div key={idx + String(paused)} className="h-full bg-gold-300" style={paused ? { width: '100%' } : { animation: 'offerProg 3.2s linear forwards', width: '0%' }} />
+        <div className="absolute bottom-0 left-0 h-[3px] bg-white/20 w-full" aria-hidden>
+          <div key={idx + String(paused)} className="h-full bg-gold-300" style={paused ? { width: '100%' } : { animation: 'offerProg 3.4s linear forwards', width: '0%' }} />
         </div>
         <style>{`@keyframes offerProg { from { width: 0% } to { width: 100% } }`}</style>
       </div>

@@ -18,7 +18,7 @@ export default function BoutiquePanel({ onCartOpen }: { onCartOpen: () => void }
   const inquiryText = (ref?: string) =>
     `Namaste Khanak Karkhana! Main ${owner.trim() || boutique.trim() || 'boutique owner'} (${boutique.trim() || 'meri boutique'}, ${city}) bol raha/rahi hoon.\n` +
     `Interest: ${interest} | Quantity: ${qty || '100'} sets | Mobile: ${phone || '-'}${ref ? ` | Ref: ${ref}` : ''}\n` +
-    `Mujhe sample quote + batch photos chahiye. Dhanyavaad!`;
+    `I need a sample quote + batch photos. Thank you!`;
   const whatsappHref = (ref?: string) => `https://api.whatsapp.com/send?text=${encodeURIComponent(inquiryText(ref))}`;
   const copyInquiry = async () => {
     try { await navigator.clipboard.writeText(inquiryText(sent || undefined)); } catch {
@@ -75,7 +75,8 @@ export default function BoutiquePanel({ onCartOpen }: { onCartOpen: () => void }
           {SAMPLE_PACKS.map((pack) => (
             <article key={pack.id} className="bg-white rounded-2xl border border-brand-100 shadow-card overflow-hidden flex flex-col hover:shadow-pop transition">
               <div className="aspect-[4/3] relative" style={{ background: pack.colors[2] + '2e' }}>
-                <BangleArt colors={pack.colors} art={pack.art} className="w-full h-full p-3" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={pack.image} alt={pack.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
                 <span className="absolute top-2 left-2 bg-white/95 text-brand-800 text-[10px] font-extrabold px-2 py-1 rounded-md shadow">{pack.etaLabel}</span>
               </div>
               <div className="p-3 flex flex-col gap-1 flex-1">
@@ -125,7 +126,7 @@ export default function BoutiquePanel({ onCartOpen }: { onCartOpen: () => void }
               <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
               <p className="font-extrabold mt-2">Request received!</p>
               <p className="text-sm text-neutral-500 mt-1">Reference <b className="text-brand-800">{sent}</b> · The karkhana sales desk will call {phone} within one working day with batch photos & GST quote.</p>
-              <a href={whatsappHref(sent)} target="_blank" rel="noreferrer" className="mt-3 mx-auto flex w-fit items-center gap-2 px-4 py-2.5 rounded-xl bg-[#128C4B] text-white text-sm font-extrabold hover:bg-[#0e7a3f] active:scale-95 transition"><MessageCircle size={16} /> Yehi inquiry WhatsApp par bhejo (ref ke saath)</a>
+              <a href={whatsappHref(sent)} target="_blank" rel="noreferrer" className="mt-3 mx-auto flex w-fit items-center gap-2 px-4 py-2.5 rounded-xl bg-[#128C4B] text-white text-sm font-extrabold hover:bg-[#0e7a3f] active:scale-95 transition"><MessageCircle size={16} /> Send this inquiry on WhatsApp (with ref)</a>
               <br /><button onClick={() => setSent(null)} className="mt-2 text-sm font-bold text-brand-700 underline">Send another inquiry</button>
             </div>
           ) : (
@@ -169,7 +170,7 @@ export default function BoutiquePanel({ onCartOpen }: { onCartOpen: () => void }
       <div className="grid lg:grid-cols-2 gap-4 mt-4">
         <section className="bg-white border border-brand-100 rounded-3xl p-5 shadow-card overflow-hidden" aria-label="MOQ pricing tiers">
           <h3 className="font-extrabold flex items-center gap-2"><BadgeIndianRupee size={18} className="text-brand-700" /> MOQ tiers — per-piece karkhana rates</h3>
-          <p className="text-xs text-neutral-500 mt-1">Jitna zyada volume, utna kam per-piece rate. Highlighted row = tumhare calculator ki selection ({boxes} sets).</p>
+          <p className="text-xs text-neutral-500 mt-1">Higher volume, lower per-piece rate. Highlighted row = your calculator selection ({boxes} sets).</p>
           <div className="mt-3 overflow-x-auto rounded-2xl border border-brand-100">
             <table className="w-full text-sm min-w-[420px]">
               <thead><tr className="bg-brand-900 text-white text-left"><th className="px-3 py-2">Tier (sets)</th><th className="px-3 py-2 text-right">Per-piece</th><th className="px-3 py-2 text-right">Margin/set*</th><th className="px-3 py-2 text-right">Dispatch</th></tr></thead>

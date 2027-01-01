@@ -29,5 +29,14 @@ export async function PATCH(req: NextRequest) {
   }
   const app = idx >= 0 ? memory[idx] : null;
   logAudit(adminRole(req) || 'super', `Seller application ${status}`, id, app ? `${app.businessName} (${app.city})` : '');
+  if (status === 'APPROVED' && app?.email) {
+    void (async () => {
+      try {
+        const { sendMail, sellerApprovedEmail } = await import('@/lib/mailer');
+        const m = sellerApprovedEmail(app, (app as any).lang === 'hi' ? 'hi' : 'en');
+        await sendMail({ to: app.email, subject: m.subject, html: m.html });
+      } catch { /* best-effort */ }
+    })();
+  }
   return NextResponse.json({ ok: true, id, status, application: app });
 }

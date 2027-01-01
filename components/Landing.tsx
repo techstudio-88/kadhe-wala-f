@@ -9,8 +9,8 @@ import { KHANAK_EMAIL, KHANAK_WHATSAPP } from '@/components/WhatsAppFloat';
 const FAQS = [
   { q: 'Delivery mein kitna time lagta hai?', a: 'Ready bangle sets poore Bharat mein 2–4 din mein pahuchte hain. Custom lehenga shade-match sets karkhane mein 3–5 din mein bante hain aur kul 4–6 din mein deliver hote hain.' },
   { q: 'Kya Cash on Delivery (COD) available hai?', a: 'Haan. COD ₹49,999 tak ke orders par uplabdh hai. UPI aur card payments bhi accepted hain, aur har order ka GST invoice download ho sakta hai.' },
-  { q: 'Agar glass chudi toot jaye to?', a: 'Delivery ke 7 din ke andar tooti glass/lac chudi ki FREE replacement milti hai — bas WhatsApp par photo bhej do, naya set raste mein hoga.' },
-  { q: 'Size galat aa gaya to kya hoga?', a: '2-2 se 2-10 tak free size exchange uplabdh hai, bina koi sawaal poochhe.' },
+  { q: 'What if a glass bangle breaks?', a: 'Glass/lac bangles broken within 7 days of delivery get a FREE replacement — just send a photo on WhatsApp and a new set is on its way.' },
+  { q: 'What if the size is wrong?', a: 'Free size exchange from 2-2 to 2-10 is available, no questions asked.' },
   { q: 'Lehenga se matching bangles kaise banegi?', a: 'Apne outfit ki photo upload karo — hum photo se exact dominant shade nikaalte hain. Shade, finish (matte gold, antique oxidised, glass-lac) aur size tum confirm karte ho, phir set Firozabad karkhane mein 3–5 din mein banta hai.' },
   { q: 'Main dukandaar / karkhana hoon — Khanak par kaise bechu?', a: 'Sell page par free registration karo. Hamari team 24–48 ghante mein verify karke stock live karti hai. Pehle 90 din 0% commission, uske baad category ke hisaab se 5–10%.' },
 ];
@@ -23,7 +23,7 @@ const faqJsonLd = {
 
 const TESTIMONIALS = [
   { name: 'Meera Sharma', city: 'Jaipur', text: 'Lehenga-match set ka shade bilkul photo jaisa aaya. Pehle proof dikhaya, phir banaya — meri shaadi ke liye perfect.' },
-  { name: 'Kajal Verma', city: 'Lucknow', text: 'Glass chudi dozen sirf ₹499 mein aur 3 din mein ghar. Do chudi tooti thi — photo bheji, replacement free mil gaya.' },
+  { name: 'Kajal Verma', city: 'Lucknow', text: 'A dozen glass bangles for just ₹499, at home in 3 days. Two bangles had broken — I sent a photo and got a free replacement.' },
   { name: 'Ritu Bansal', city: 'Delhi · Boutique owner', text: 'Apni boutique ke liye trays order karti hoon. Rates karkhana wale hain aur har order par GST invoice milta hai.' },
 ];
 
@@ -34,10 +34,10 @@ const OFFERS = [
 ];
 
 const WHY = [
-  { icon: <Factory size={20} />, title: 'Karkhana direct', text: 'Firozabad ke karigaron se seedha — beech mein dealer ya wholesale margin nahi.' },
+  { icon: <Factory size={20} />, title: 'Karkhana direct', text: 'Straight from Firozabad karigars — no dealers or wholesale margins in between.' },
   { icon: <Truck size={20} />, title: '2–4 din delivery', text: 'Ready sets poore Bharat mein 2–4 din. COD available, live tracking har order par.' },
-  { icon: <ShieldCheck size={20} />, title: 'Breakage guarantee', text: 'Glass/lac chudi 7 din mein tooti to free replacement — sirf photo bhejo WhatsApp par.' },
-  { icon: <RefreshCcw size={20} />, title: 'Free size exchange', text: 'Size 2-2 se 2-10 tak free exchange, bina sawaal. Pehle proof, phir packing.' },
+  { icon: <ShieldCheck size={20} />, title: 'Breakage guarantee', text: 'Glass/lac bangles broken within 7 days get a free replacement — just send a photo on WhatsApp.' },
+  { icon: <RefreshCcw size={20} />, title: 'Free size exchange', text: 'Free exchange from 2-2 to 2-10, no questions asked. Proof first, then packing.' },
 ];
 
 /** First-visit welcome screen — shown once after the logo splash, BEFORE
@@ -60,7 +60,7 @@ export default function Landing({ onStart, onMatch }: { onStart: () => void; onM
       {/* ── Top bar: brand + language + start ─────────────────────── */}
       <header className="sticky top-0 z-30 bg-white/92 backdrop-blur border-b border-brand-100">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center gap-2 sm:gap-3">
-          <p className="text-2xl font-black tracking-tight shrink-0">khanak<span className="text-gold-500">.</span></p>
+          <p className="text-2xl font-black tracking-tight shrink-0">khanak</p>
           <span className="flex-1" />
           <Globe size={15} className="text-brand-600 shrink-0 hidden sm:block" aria-hidden />
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-[52vw] sm:max-w-md py-1" role="radiogroup" aria-label="Choose language">
@@ -85,10 +85,10 @@ export default function Landing({ onStart, onMatch }: { onStart: () => void; onM
               <Sparkles size={13} className="text-gold-300" /> Firozabad karkhana direct · Made in Bharat
             </p>
             <h1 className="text-[2.5rem] leading-[1.04] sm:text-6xl font-black mt-4 animate-rise" style={{ animationDelay: '80ms' }}>
-              Choodyan jo <span className="text-brand-700">tumhare outfit</span> se bilkul match karein.
+              Choodyan jo <span className="text-brand-700">your outfit</span> se bilkul match karein.
             </h1>
             <p className="text-neutral-500 text-base sm:text-lg leading-relaxed mt-4 max-w-xl animate-rise" style={{ animationDelay: '160ms' }}>
-              Lehenga photo bhejo — exact shade mein set banega. Ya ready bridal, glass chudi, kade-kangan aur engraved velvet boxes ghar baithe mangwao, 2–4 din mein delivery.
+              Send a lehenga photo — we will make the set in the exact shade. Or order ready bridal sets, glass bangles, kade-kangan and engraved velvet boxes from home, delivered in 2–4 days.
             </p>
             <div className="flex flex-wrap items-center gap-2.5 mt-6 animate-rise" style={{ animationDelay: '240ms' }}>
               <button onClick={onStart} className="group inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-brand-700 text-white font-extrabold shadow-card hover:bg-brand-800 active:scale-[.97] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
@@ -99,7 +99,7 @@ export default function Landing({ onStart, onMatch }: { onStart: () => void; onM
               </button>
             </div>
             <ul className="flex flex-wrap gap-x-5 gap-y-2 mt-6 text-sm font-bold text-neutral-600 animate-rise" style={{ animationDelay: '320ms' }}>
-              {['Free delivery ₹499+ par', 'COD available', '7-day breakage replacement'].map((x) => (
+              {['Free delivery ₹559+ par', 'COD available', '7-day breakage replacement'].map((x) => (
                 <li key={x} className="flex items-center gap-1.5"><Check size={15} className="text-emerald-600" />{x}</li>
               ))}
             </ul>
@@ -210,9 +210,9 @@ export default function Landing({ onStart, onMatch }: { onStart: () => void; onM
           <Reveal><h2 className="text-2xl sm:text-3xl font-black">Kaise kaam karta hai</h2></Reveal>
           <div className="grid md:grid-cols-3 gap-2.5 mt-5">
             {[
-              { n: '1', icon: <Camera size={20} />, t: 'Photo bhejo ya set chuno', s: 'Lehenga/outfit ki photo upload karo — exact shade match hoga. Ya ready sets mein se pasand ka design chuno.' },
-              { n: '2', icon: <Check size={20} />, t: 'Proof approve karo', s: 'Custom set par pehle shade proof dikhega — tumhare haan bolne ke baad hi karkhane mein making shuru hoti hai.' },
-              { n: '3', icon: <Truck size={20} />, t: 'Ghar delivery 2–4 din', s: 'COD/UPI se pay karo, live tracking dekho. Size galat aaya to free exchange, glass tooti to free replacement.' },
+              { n: '1', icon: <Camera size={20} />, t: 'Send a photo or pick a set', s: 'Upload your lehenga/outfit photo — we match the exact shade. Or simply pick a design from ready sets.' },
+              { n: '2', icon: <Check size={20} />, t: 'Approve the proof', s: 'For custom sets you first see a shade proof — making at the karkhana begins only after your approval.' },
+              { n: '3', icon: <Truck size={20} />, t: 'Home delivery in 2–4 days', s: 'Pay by COD/UPI and track live. Wrong size? Free exchange. Broken glass? Free replacement.' },
             ].map((st, i) => (
               <Reveal key={st.n} delay={i * 80}>
                 <div className="bg-white border border-brand-100 rounded-3xl p-5 shadow-card h-full">
@@ -246,7 +246,7 @@ export default function Landing({ onStart, onMatch }: { onStart: () => void; onM
 
         {/* ── FAQ ───────────────────────────────────────────────────── */}
         <section className="mt-12" aria-label="Frequently asked questions">
-          <Reveal><h2 className="text-2xl sm:text-3xl font-black">Aksar poochhe jaane wale sawaal</h2></Reveal>
+          <Reveal><h2 className="text-2xl sm:text-3xl font-black">Frequently asked questions</h2></Reveal>
           <div className="space-y-2 mt-5 max-w-3xl">
             {FAQS.map((f, i) => (
               <Reveal key={f.q} delay={Math.min(i, 4) * 50}>
@@ -273,7 +273,7 @@ export default function Landing({ onStart, onMatch }: { onStart: () => void; onM
                 <button onClick={onStart} className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-gold-300 to-gold-500 text-brand-950 font-black shadow-pop hover:brightness-105 active:scale-[.97] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">
                   Start Purchasing <ArrowRight size={19} className="transition-transform group-hover:translate-x-1" />
                 </button>
-                <a href={`https://wa.me/${KHANAK_WHATSAPP}?text=${encodeURIComponent('Namaste Khanak! Mujhe bangles ke baare mein kuch poochna hai.')}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl border border-white/40 text-white font-extrabold hover:bg-white/10 active:scale-[.97] transition">
+                <a href={`https://wa.me/${KHANAK_WHATSAPP}?text=${encodeURIComponent('Hello Khanak! I have a question about bangles.')}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl border border-white/40 text-white font-extrabold hover:bg-white/10 active:scale-[.97] transition">
                   <MessageCircle size={18} /> WhatsApp karo
                 </a>
               </div>
@@ -290,7 +290,7 @@ export default function Landing({ onStart, onMatch }: { onStart: () => void; onM
       {/* ── Sticky CTA bar ────────────────────────────────────────── */}
       <div className="fixed bottom-0 inset-x-0 z-50 bg-brand-950/95 backdrop-blur border-t border-gold-400/30">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-3 flex items-center gap-2.5" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
-          <p className="hidden md:block text-xs font-bold text-brand-100 shrink-0">Free delivery ₹499+ par · COD available<br /><span className="text-gold-300">FIRST50 · BRIDE10</span> lagao checkout par</p>
+          <p className="hidden md:block text-xs font-bold text-brand-100 shrink-0">Free delivery ₹559+ par · COD available<br /><span className="text-gold-300">FIRST50 · BRIDE10</span> lagao checkout par</p>
           <button onClick={onMatch} className="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl border border-white/35 text-white font-extrabold text-sm hover:bg-white/10 active:scale-[.97] transition shrink-0" aria-label="Photo se shade match karo">
             <Camera size={17} /> <span className="hidden sm:inline">Photo Match</span><span className="sm:hidden">Match</span>
           </button>

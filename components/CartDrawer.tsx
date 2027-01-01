@@ -10,6 +10,7 @@ import BangleArt from './BangleArt';
 export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean; onClose: () => void; onPlaced: (o: Order) => void }) {
   const items = useStore((s) => s.items); const promoCode = useStore((s) => s.promoCode); const clientPromos = useStore((s) => s.clientPromos);
   const applyPromo = useStore((s) => s.applyPromo); const clearPromo = useStore((s) => s.clearPromo);
+  const userEmail = useStore((s) => s.user?.email || '');
   const inc = useStore((s) => s.inc); const dec = useStore((s) => s.dec); const removeItem = useStore((s) => s.removeItem);
   const clearCart = useStore((s) => s.clearCart); const addOrder = useStore((s) => s.addOrder);
   const profile = useStore((s) => s.profile); const addresses = useStore((s) => s.addresses); const location = useStore((s) => s.location);
@@ -57,7 +58,7 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
     const order: Order = {
       id: 'KH' + Date.now().toString(36).toUpperCase().slice(-8),
       items: items.map((i) => ({ ...i })), subtotal: totals.subtotal, discount: totals.discount,
-      promoCode, deliveryFee: totals.deliveryFee, handlingFee: totals.handlingFee, engravingFee: totals.engravingFee,
+      email: userEmail, promoCode, deliveryFee: totals.deliveryFee, handlingFee: totals.handlingFee, engravingFee: totals.engravingFee,
       total: totals.total, name: name.trim(), phone: phone.replace(/\s/g, ''),
       address: selectedAddr.line, pincode: selectedAddr.pincode, city: selectedAddr.city,
       payment, etaLabel: hasCustom ? 'Made to order · arrives in 4-6 days' : `Arriving in ${location.eta}`,
@@ -246,7 +247,7 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
                   ))}
                 </div>
                 <div className="bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2.5 text-[11px] leading-relaxed text-emerald-900">
-                  <p className="flex items-start gap-1.5 font-bold"><ShieldCheck size={14} className="shrink-0 mt-0.5" /> Breakage guarantee — glass/lac chudi delivery ke 7 din ke andar tooti to FREE replacement. Sirf tooti chudi ki photo bhejo, naya set dispatch ho jayega.</p>
+                  <p className="flex items-start gap-1.5 font-bold"><ShieldCheck size={14} className="shrink-0 mt-0.5" /> Breakage guarantee — if glass/lac bangles break within 7 days of delivery, get a FREE replacement. Just send a photo of the broken bangles and a new set will be dispatched.</p>
                   <p className="mt-1 text-emerald-800">COD ₹49,999 tak ke orders par available hai · UPI par instant confirmation · Card payments server par secure hain.</p>
                 </div>
                 {err && <p className="text-xs font-semibold text-red-600" role="alert">{err}</p>}

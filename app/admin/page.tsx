@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Ban, Download, Eye, EyeOff, History, IndianRupee, LifeBuoy, Lock, LogOut, Megaphone, Percent, Package, Pause, Play, RefreshCcw, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Star, Store, TrendingUp, Truck, UserCheck, Users, X } from 'lucide-react';
+import { Ban, Camera, Download, Eye, EyeOff, History, IndianRupee, LifeBuoy, Lock, LogOut, Megaphone, Percent, Package, Pause, Play, RefreshCcw, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Star, Store, TrendingUp, Truck, UserCheck, Users, X } from 'lucide-react';
 import type { AdminRole } from '@/lib/adminGuard';
 import ToastViewport from '@/components/ToastViewport';
 import OrderTimeline from '@/components/OrderTimeline';
@@ -353,8 +353,64 @@ export default function AdminPage() {
     try {
       const d = await api(`/api/admin/listings?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
       setListedItems(d.listings || []);
-      pushToast('Item store se hata diya gaya.', 'ok');
-    } catch (err: any) { pushToast(err?.message || 'Item delete nahi hua.', 'err'); }
+      pushToast('Item removed from store.', 'ok');
+    } catch (err: any) { pushToast(err?.message || 'Item could not be deleted.', 'err'); }
+  };
+
+  const [photoDetect, setPhotoDetect] = useState('');
+  const [pendingDetect, setPendingDetect] = useState<{ category: string; name: string; colour: string } | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+
+  const detectPhoto = async (file: File) => {
+    setPhotoBusy(true); setPhotoDetect('Reading photo…'); setPendingDetect(null);
+    try {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('bad image')); img.src = url; });
+      // dominant colour from a 24x24 sample
+      const S = 24; const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+      const ctx = cv.getContext('2d'); if (!ctx) throw new Error('no ctx');
+      ctx.drawImage(img, 0, 0, S, S);
+      const data = ctx.getImageData(0, 0, S, S).data;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i + 1]; b += data[i + 2]; n++; }
+      r /= n; g /= n; b /= n;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      let colour = 'Multicolour';
+      if (r > 150 && g > 105 && b < 115) colour = 'Gold';
+      else if (mx < 48) colour = 'Black';
+      else if (mn > 205) colour = 'White';
+      else if (mx - mn < 24) colour = r > 150 ? 'Silver' : 'Grey';
+      else if (r > g + 35 && r > b + 35) colour = 'Red / Maroon';
+      else if (g > r + 25 && g > b + 8) colour = 'Green';
+      else if (b > r + 18 && b > g + 8) colour = 'Blue';
+      else if (r > b + 35 && g > 85) colour = 'Pink / Peach';
+      // category + name from the file name (e.g. "bridal-bracelet-red.jpg")
+      const fname = file.name.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[-_+.]+/g, ' ').trim();
+      const catMap: [string, string][] = [
+        ['bridal', 'bridal'], ['wedding', 'bridal'], ['lehenga', 'custom'], ['shade match', 'custom'], ['custom', 'custom'],
+        ['velvet', 'velvet'], ['box', 'velvet'], ['kade', 'kade'], ['kada', 'kade'],
+        ['kangan', 'kangan'], ['bracelet', 'kangan'], ['bangle', 'kangan'], ['kada pair', 'kade'],
+        ['glass', 'glass'], ['chudi', 'glass'], ['daily', 'daily'], ['office', 'daily'],
+        ['festive', 'festive'], ['party', 'festive'], ['gift', 'gifting'], ['hamper', 'gifting'],
+        ['oxidised', 'oxidised'], ['oxidized', 'oxidised'], ['silver', 'oxidised'],
+        ['pearl', 'pearl'], ['moti', 'pearl'], ['kids', 'kids'], ['baby', 'kids'], ['child', 'kids'],
+      ];
+      const hit = catMap.find(([k]) => fname.includes(k));
+      const detectedCat = hit ? hit[1] : itemForm.category;
+      const prettyName = fname.split(' ').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ').slice(0, 90);
+      // compressed copy becomes the product image so it survives reloads
+      const max = 900; const scale = Math.min(1, max / Math.max(img.width || 1, img.height || 1));
+      const out = document.createElement('canvas');
+      out.width = Math.round((img.width || 1) * scale); out.height = Math.round((img.height || 1) * scale);
+      out.getContext('2d')?.drawImage(img, 0, 0, out.width, out.height);
+      const dataUrl = out.toDataURL('image/jpeg', 0.82);
+      URL.revokeObjectURL(url);
+      setItemForm((f) => ({ ...f, image: dataUrl, category: detectedCat }));
+      setPendingDetect({ category: detectedCat, name: prettyName, colour });
+      setPhotoDetect(`Auto-detected — Category: ${CATEGORIES.find((c) => c.id === detectedCat)?.label || detectedCat} · Colour: ${colour} · Sizes: 2-2 to 2-10${prettyName ? ` · Name: “${prettyName}”` : ''}. Review below, then publish.`);
+    } catch { setPhotoDetect('Could not read this photo — please fill the details manually.'); }
+    setPhotoBusy(false);
   };
 
   const selCls = 'border rounded-lg px-2 py-1.5 text-xs font-extrabold bg-white outline-none focus:ring-2 focus:ring-brand-600';
@@ -374,7 +430,7 @@ export default function AdminPage() {
     <div className="min-h-screen bg-cream">
       <header className="sticky top-0 z-40 bg-gradient-to-r from-brand-950 via-brand-900 to-brand-800 shadow-lg text-white">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center gap-3">
-          <Link href="/" className="font-black text-xl">khanak<span className="text-gold-400">.</span> <span className="text-[11px] font-extrabold tracking-[.2em] text-gold-300 uppercase ml-1">Admin</span></Link>
+          <Link href="/" className="font-black text-xl">khanak <span className="text-[11px] font-extrabold tracking-[.2em] text-gold-300 uppercase ml-1">Admin</span></Link>
           <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-extrabold bg-gold-400 text-brand-950 px-2.5 py-1 rounded-full shrink-0">
             {role === 'super' ? 'Super Admin' : role === 'orders' ? 'Orders Manager' : 'Support Executive'}
           </span>
@@ -388,25 +444,43 @@ export default function AdminPage() {
         {err && <p className="text-xs font-bold text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2.5 mb-3" role="alert">{err}</p>}
         {loading && <p className="text-sm font-semibold text-brand-700 mb-3">Loading records…</p>}
 
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Admin sections">
+        <div className="lg:grid lg:grid-cols-[235px_minmax(0,1fr)] lg:gap-5 items-start">
+        <aside className="lg:sticky lg:top-[4.25rem] bg-white lg:border lg:border-brand-100 lg:rounded-3xl lg:shadow-card lg:p-2.5 mb-3 lg:mb-0" aria-label="Admin navigation">
+        <nav className="flex lg:flex-col gap-2 overflow-x-auto no-scrollbar pb-1 lg:overflow-visible lg:pb-0" role="tablist" aria-label="Admin sections">
           {tabs.map((x) => (
             <button key={x.id} role="tab" aria-selected={tab === x.id} onClick={() => setTab(x.id)}
-              className={`relative flex items-center gap-1.5 shrink-0 px-4 py-2.5 rounded-full border-2 text-sm font-extrabold transition active:scale-95 ${tab === x.id ? 'bg-brand-700 text-white border-brand-700 shadow-card' : 'bg-white border-brand-100 text-neutral-700 hover:border-brand-300'}`}>
+              className={`relative flex items-center gap-1.5 shrink-0 lg:w-full lg:justify-start px-4 py-2.5 lg:py-3 rounded-full lg:rounded-2xl border-2 text-sm font-extrabold transition active:scale-95 ${tab === x.id ? 'bg-brand-700 text-white border-brand-700 shadow-card' : 'bg-white border-brand-100 text-neutral-700 hover:border-brand-300'}`}>
               {x.icon}{x.label}
               {x.badge ? <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${tab === x.id ? 'bg-gold-400 text-brand-950' : 'bg-brand-600 text-white'}`}>{x.badge}</span> : null}
             </button>
           ))}
-        </div>
+        </nav>
+        </aside>
+        <div className="min-w-0">
 
         {/* ── OVERVIEW ─────────────────────────────────────────────── */}
         {tab === 'overview' && (
-          <section className="mt-4" aria-label="Overview">
+          <section aria-label="Overview">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3" aria-label="Needs attention">
+              {[
+                { label: 'Orders to dispatch', value: pendingDispatch, tabId: 'orders' as TabId, ic: <Package size={16} /> },
+                { label: 'Seller applications pending', value: sellers.filter((x) => x.status === 'PENDING').length, tabId: 'sellers' as TabId, ic: <Store size={16} /> },
+                { label: 'Support tickets open', value: tickets.filter((x) => x.status === 'OPEN').length, tabId: 'support' as TabId, ic: <LifeBuoy size={16} /> },
+                { label: 'Shade-match requests pending', value: matches.filter((m) => m.status === 'PENDING').length, tabId: 'matches' as TabId, ic: <Sparkles size={16} /> },
+              ].map((c) => (
+                <button key={c.label} onClick={() => setTab(c.tabId)} className="bg-white border border-brand-100 rounded-2xl p-3.5 text-left shadow-card hover:shadow-pop hover:-translate-y-0.5 transition active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+                  <span className="flex items-center justify-between"><span className="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 grid place-items-center">{c.ic}</span><span className={`text-xl font-black ${c.value > 0 ? 'text-brand-700' : 'text-neutral-300'}`}>{c.value}</span></span>
+                  <span className="block text-xs font-extrabold text-neutral-600 mt-2">{c.label}</span>
+                  <span className="block text-[11px] font-bold text-brand-600 mt-0.5">Open section →</span>
+                </button>
+              ))}
+            </div>
             {role === 'super' && (
               <div className="bg-gradient-to-r from-brand-950 to-brand-800 text-white rounded-3xl p-4 shadow-card mb-2.5 animate-rise" aria-label="Store announcement">
                 <p className="font-extrabold text-sm flex items-center gap-1.5"><Megaphone size={15} className="text-gold-300" /> Store Announcement Bar</p>
-                <p className="text-[11px] text-brand-100/70 mt-1">Ye text home page ke top marquee par sabko dikhega. Blank chhodo to default messages (hub packing, offers) chalte rahenge.</p>
+                <p className="text-[11px] text-brand-100/70 mt-1">This text runs on the home page top marquee for everyone. Leave blank to keep the default messages (hub packing, offers).</p>
                 <div className="flex flex-wrap gap-2 mt-3">
-                  <input value={annText} onChange={(e) => setAnnText(e.target.value)} maxLength={200} placeholder="e.g. Shaadi season sale — BRIDE10 par extra 10% OFF, aaj hi order karo!" aria-label="Announcement text" className="flex-1 min-w-[220px] rounded-xl px-3 py-2.5 text-sm text-neutral-900 outline-none focus:ring-2 focus:ring-gold-300" />
+                  <input value={annText} onChange={(e) => setAnnText(e.target.value)} maxLength={200} placeholder="e.g. Wedding season sale — extra 10% OFF with BRIDE10, order today!" aria-label="Announcement text" className="flex-1 min-w-[220px] rounded-xl px-3 py-2.5 text-sm text-neutral-900 outline-none focus:ring-2 focus:ring-gold-300" />
                   <button onClick={() => publishAnnouncement(annText)} disabled={annBusy} className="px-4 py-2.5 rounded-xl bg-gold-400 text-brand-950 text-xs font-extrabold hover:bg-gold-300 active:scale-95 transition disabled:opacity-50">Publish</button>
                   <button onClick={() => publishAnnouncement('')} disabled={annBusy} className="px-4 py-2.5 rounded-xl border border-white/40 text-xs font-extrabold hover:bg-white/10 active:scale-95 transition disabled:opacity-50">Clear</button>
                 </div>
@@ -641,11 +715,11 @@ export default function AdminPage() {
           <section className="mt-4" aria-label="Products">
             <div className="flex justify-end mb-2.5"><button onClick={exportProductsCsv} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-700 text-white text-xs font-extrabold hover:bg-brand-800 active:scale-95 transition"><Download size={13} /> Export Products (CSV)</button></div>
             <div className="bg-white border-2 border-dashed border-brand-300 rounded-3xl p-4 shadow-card animate-rise mb-3" aria-label="List a new item">
-              <h3 className="font-extrabold text-sm flex items-center gap-1.5"><Package size={15} className="text-brand-600" /> Naya Item List Karo</h3>
-              <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">Details bharte hi item store mein live ho jayega — home grid, shop, search aur product page sab par dikhega. Photo neeche wali gallery se chuno, ya apna URL daalo.</p>
+              <h3 className="font-extrabold text-sm flex items-center gap-1.5"><Package size={15} className="text-brand-600" /> List a new item</h3>
+              <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">As soon as you fill the details, the item goes live — home grid, shop, search and product page, everywhere. Upload a photo (auto-detect fills category, colour, sizes and name), pick from the gallery below, or paste a URL.</p>
               <form onSubmit={saveListing} className="mt-3">
                 <div className="grid sm:grid-cols-2 gap-2.5">
-                  <label className="text-[11px] font-extrabold text-neutral-400 sm:col-span-2">ITEM KA NAAM *
+                  <label className="text-[11px] font-extrabold text-neutral-400 sm:col-span-2">ITEM NAME *
                     <input value={itemForm.name} onChange={(e) => setItemForm({ ...itemForm, name: e.target.value })} required minLength={3} maxLength={90} placeholder="e.g. Kundan Kada Pair — Rose Gold" aria-label="Item name" className={`${selCls} block w-full mt-1`} />
                   </label>
                   <label className="text-[11px] font-extrabold text-neutral-400">CATEGORY *
@@ -659,21 +733,37 @@ export default function AdminPage() {
                   <label className="text-[11px] font-extrabold text-neutral-400">PRICE (₹) *
                     <input type="number" min={1} value={itemForm.price} onChange={(e) => setItemForm({ ...itemForm, price: e.target.value })} required placeholder="e.g. 799" aria-label="Price" className={`${selCls} block w-full mt-1`} />
                   </label>
-                  <label className="text-[11px] font-extrabold text-neutral-400">MRP (₹) — strike-through wali *
+                  <label className="text-[11px] font-extrabold text-neutral-400">MRP (₹) — strike-through price *
                     <input type="number" min={1} value={itemForm.mrp} onChange={(e) => setItemForm({ ...itemForm, mrp: e.target.value })} required placeholder="e.g. 1499" aria-label="MRP" className={`${selCls} block w-full mt-1`} />
                   </label>
-                  <label className="text-[11px] font-extrabold text-neutral-400">STOCK (kitne ready hain)
+                  <label className="text-[11px] font-extrabold text-neutral-400">STOCK (ready pieces)
                     <input type="number" min={0} value={itemForm.stock} onChange={(e) => setItemForm({ ...itemForm, stock: e.target.value })} aria-label="Stock quantity" className={`${selCls} block w-full mt-1`} />
                   </label>
                   <label className="text-[11px] font-extrabold text-neutral-400">BADGE (optional)
                     <input value={itemForm.badge} onChange={(e) => setItemForm({ ...itemForm, badge: e.target.value })} maxLength={24} placeholder="New · Bestseller · Trending" aria-label="Badge" className={`${selCls} block w-full mt-1`} />
                   </label>
                   <label className="text-[11px] font-extrabold text-neutral-400 sm:col-span-2">DESCRIPTION (optional)
-                    <textarea value={itemForm.desc} onChange={(e) => setItemForm({ ...itemForm, desc: e.target.value })} rows={2} maxLength={400} placeholder="Item ke baare mein 1–2 line — material, finish, khaasiyat…" aria-label="Item description" className={`${selCls} block w-full mt-1 resize-none`} />
+                    <textarea value={itemForm.desc} onChange={(e) => setItemForm({ ...itemForm, desc: e.target.value })} rows={2} maxLength={400} placeholder="1–2 lines about the item — material, finish, specialty…" aria-label="Item description" className={`${selCls} block w-full mt-1 resize-none`} />
                   </label>
                 </div>
 
-                <p className="text-[11px] font-extrabold text-neutral-400 mt-3.5 mb-1.5">PHOTO — category ki gallery se chuno</p>
+                <p className="text-[11px] font-extrabold text-neutral-400 mt-3.5 mb-1.5">PHOTO — upload (auto-detect) or pick from gallery</p>
+                <label className="flex flex-col sm:flex-row sm:items-center gap-2 border-2 border-dashed border-brand-300 rounded-2xl px-4 py-3 mb-2 cursor-pointer hover:bg-brand-50/60 transition" aria-label="Upload photo — auto-detects category, colour, size and name">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-brand-700 shrink-0"><Camera size={15} /> {photoBusy ? 'Detecting…' : 'Upload photo — auto-detect'}</span>
+                  <span className="text-[11px] text-neutral-400">File name decides category + name (e.g. <b>bridal-bracelet.jpg</b> → Kangan), photo colours decide the colour tag. Sizes default to 2-2 – 2-10.</span>
+                  <input type="file" accept="image/*" className="hidden" disabled={photoBusy} onChange={(e) => { const f = e.target.files?.[0]; if (f) detectPhoto(f); e.target.value = ''; }} />
+                </label>
+                {photoDetect && (
+                  <div className="mb-2 bg-brand-50 border border-brand-100 rounded-xl px-3.5 py-2.5 animate-rise" role="status">
+                    <p className="text-xs font-bold text-brand-800">{photoDetect}</p>
+                    {pendingDetect && (
+                      <button type="button" onClick={() => setItemForm((f) => ({ ...f, name: pendingDetect.name || f.name, category: pendingDetect.category, pack: f.pack || `Bangle set · ${pendingDetect.colour} · 2-2 to 2-10` }))}
+                        className="mt-2 px-3.5 py-1.5 rounded-lg bg-brand-700 text-white text-[11px] font-extrabold hover:bg-brand-800 active:scale-95 transition">
+                        Apply detected category, name & colour
+                      </button>
+                    )}
+                  </div>
+                )}
                 <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1" role="radiogroup" aria-label="Item photo">
                   {poolFor(itemForm.category).map((src) => (
                     <button type="button" key={src} role="radio" aria-checked={(itemForm.image || poolFor(itemForm.category)[0]) === src} onClick={() => setItemForm({ ...itemForm, image: src })}
@@ -683,19 +773,19 @@ export default function AdminPage() {
                     </button>
                   ))}
                 </div>
-                <input value={itemForm.image} onChange={(e) => setItemForm({ ...itemForm, image: e.target.value })} placeholder="Ya apni photo ka URL daalo — https://…" aria-label="Custom photo URL" className={`${selCls} w-full mt-2`} />
+                <input value={itemForm.image} onChange={(e) => setItemForm({ ...itemForm, image: e.target.value })} placeholder="Or paste your photo URL — https://…" aria-label="Custom photo URL" className={`${selCls} w-full mt-2`} />
 
                 <div className="flex flex-wrap gap-x-5 gap-y-2 mt-3.5 text-xs font-extrabold text-neutral-600">
                   <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={itemForm.instant} onChange={(e) => setItemForm({ ...itemForm, instant: e.target.checked })} className="w-4 h-4 accent-brand-700" /> Ready stock (2–3 din delivery)</label>
                   <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={itemForm.personalisable} onChange={(e) => setItemForm({ ...itemForm, personalisable: e.target.checked })} className="w-4 h-4 accent-brand-700" /> Personalization (naam engraving) allowed</label>
                 </div>
-                <button type="submit" disabled={savingItem} className="mt-3.5 flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold hover:bg-brand-800 active:scale-95 transition disabled:opacity-60"><Package size={13} /> {savingItem ? 'List ho raha hai…' : 'Item Live Karo'}</button>
+                <button type="submit" disabled={savingItem} className="mt-3.5 flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold hover:bg-brand-800 active:scale-95 transition disabled:opacity-60"><Package size={13} /> {savingItem ? 'Publishing…' : 'Publish item live'}</button>
               </form>
             </div>
 
             {listedItems.length > 0 && (
               <div className="mb-3" aria-label="Admin listed items">
-                <p className="text-xs font-extrabold text-neutral-500 mb-2">ADMIN DWARA LIST KIYE ITEMS ({listedItems.length}) — store mein live hain</p>
+                <p className="text-xs font-extrabold text-neutral-500 mb-2">ADMIN-LISTED ITEMS ({listedItems.length}) — live in the store</p>
                 <div className="space-y-2">
                   {listedItems.map((li2: any) => (
                     <div key={li2.id} className="bg-white border border-emerald-200 rounded-2xl p-3 shadow-card flex items-center gap-3 animate-rise">
@@ -885,6 +975,8 @@ export default function AdminPage() {
         )}
 
         <p className="text-[11px] text-neutral-400 mt-5 flex items-center gap-1.5"><ShieldCheck size={12} /> Demo mode stores records on this server and merges them with this device. In production, set ADMIN_PIN, ADMIN_ORDERS_PIN and ADMIN_SUPPORT_PIN in Vercel.</p>
+              </div>
+        </div>
       </main>
       <ToastViewport />
     </div>

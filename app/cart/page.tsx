@@ -78,7 +78,7 @@ export default function CartPage() {
 
               <div className="bg-emerald-50 border border-emerald-100 rounded-2xl px-3.5 py-3 text-xs leading-relaxed text-emerald-900 flex gap-2 animate-rise">
                 <ShieldCheck size={16} className="shrink-0 mt-0.5" />
-                <span><b>Breakage guarantee:</b> glass/lac chudi delivery ke 7 din ke andar tooti to FREE replacement — photo bhejo, naya set dispatch. COD ₹49,999 tak · UPI instant.</span>
+                <span><b>Breakage guarantee:</b> glass/lac bangles broken within 7 days of delivery get a FREE replacement — send a photo, new set dispatched. COD up to ₹49,999 · UPI instant.</span>
               </div>
             </div>
 
@@ -103,6 +103,7 @@ export default function CartPage() {
                 <p className="flex justify-between"><span>Subtotal</span><span>{inr(totals.subtotal)}</span></p>
                 {totals.discount > 0 && <p className="flex justify-between text-emerald-700 font-semibold"><span>Promo</span><span>−{inr(totals.discount)}</span></p>}
                 {totals.engravingFee > 0 && <p className="flex justify-between text-gold-700 font-semibold"><span>Engraving</span><span>+{inr(totals.engravingFee)}</span></p>}
+                {totals.autoOffer > 0 && <p className="flex justify-between text-emerald-700 font-semibold"><span>Offer · order above ₹1,159</span><span>−{inr(totals.autoOffer)}</span></p>}
                 <p className="flex justify-between"><span>Delivery</span><span>{totals.deliveryFee === 0 ? <b className="text-emerald-700">FREE</b> : inr(totals.deliveryFee)}</span></p>
                 <p className="flex justify-between"><span>Handling</span><span>{totals.handlingFee === 0 ? <b className="text-emerald-700">FREE</b> : inr(totals.handlingFee)}</span></p>
                 <p className="flex justify-between font-black text-neutral-900 pt-1.5 border-t"><span>To pay</span><span>{inr(totals.total)}</span></p>

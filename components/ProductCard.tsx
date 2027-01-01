@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { Heart, Minus, Plus, Star, PenLine, Clock3, ShieldCheck } from 'lucide-react';
+import { Heart, MessageCircle, Minus, Plus, Star, PenLine, Clock3, ShieldCheck } from 'lucide-react';
 import { SIZES, type BangleSize, type Product } from '@/data/catalog';
 import { useStore, keyFor } from '@/store/cartStore';
 import { discountPct, inr } from '@/lib/format';
@@ -14,9 +14,11 @@ export default function ProductCard({ product, onPersonalise }: { product: Produ
   const wishlist = useStore((s) => s.wishlist); const toggleWish = useStore((s) => s.toggleWish);
   const defaultSize = useStore((s) => s.defaultSize);
   const lang = useStore((s) => s.lang);
-  const [size, setSize] = useState<BangleSize>((SIZES as readonly string[]).includes(defaultSize) ? defaultSize : '2-4');
+  const sizeOptions = (product.sizes?.length ? product.sizes : [...SIZES]) as string[];
+  const [size, setSize] = useState<BangleSize>(() => (sizeOptions.includes(defaultSize) ? defaultSize : (sizeOptions[1] || sizeOptions[0])) as BangleSize);
   const [justAdded, setJustAdded] = useState(false);
   const [imgErr, setImgErr] = useState(false);
+  const outOfStock = product.stock <= 0;
   const key = keyFor(product.id, size);
   const line = items.find((i) => i.key === key);
   const qty = line?.qty || 0;
@@ -29,19 +31,22 @@ export default function ProductCard({ product, onPersonalise }: { product: Produ
     setJustAdded(true); setTimeout(() => setJustAdded(false), 900);
   };
 
+  const saveScroll = () => { try { sessionStorage.setItem('khanak-scroll:' + window.location.pathname, String(window.scrollY)); } catch { /* private mode */ } };
+
   return (
     <article className="group bg-white rounded-2xl border border-brand-100 shadow-card overflow-hidden flex flex-col hover:shadow-pop hover:-translate-y-1 hover:scale-[1.015] active:scale-[.98] transition-all duration-300">
-      <a href={`/product/${product.id}`} aria-label={`View ${product.name}`} className="relative block aspect-square overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600" style={{ background: `linear-gradient(150deg, ${tint}, #fffaf0 70%)` }}>
+      <a href={`/product/${product.id}`} onClick={saveScroll} aria-label={`View ${product.name}`} className="relative block aspect-square overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600" style={{ background: `linear-gradient(150deg, ${tint}, #fffaf0 70%)` }}>
         <BangleArt colors={product.colors} art={product.art} className="w-full h-full p-3 sm:p-4 group-hover:scale-[1.07] group-hover:rotate-3 transition-transform duration-500" />
         {product.image && !imgErr && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={product.image} alt={product.name} loading="lazy" onError={() => setImgErr(true)}
-            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            className={`absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${outOfStock ? 'grayscale opacity-70' : ''}`} />
         )}
         <span className="absolute top-2 left-2 bg-white/95 text-brand-800 text-[10px] font-extrabold tracking-wide px-2 py-1 rounded-md shadow flex items-center gap-1">
           <Clock3 size={11} className="text-brand-600" />{product.etaLabel}
         </span>
-        {off > 0 && <span className="absolute bottom-2 left-2 bg-brand-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">{off}% OFF</span>}
+        {outOfStock && <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-brand-950/85 text-white text-center text-[11px] font-black tracking-[.22em] py-2">OUT OF STOCK</span>}
+        {off > 0 && !outOfStock && <span className="absolute bottom-2 left-2 bg-brand-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">{off}% OFF</span>}
         <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWish(product.id); }} aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'} aria-pressed={wished}
           className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/95 shadow grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
           <Heart size={16} className={wished ? 'fill-brand-600 text-brand-600' : 'text-neutral-500'} />
@@ -57,8 +62,8 @@ export default function ProductCard({ product, onPersonalise }: { product: Produ
         <h3 className="text-[13px] sm:text-sm font-semibold leading-snug text-neutral-800 line-clamp-2 min-h-[34px]">{product.name}</h3>
 
         <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Bangle size">
-          {SIZES.map((s) => (
-            <button key={s} role="radio" aria-checked={size === s} onClick={() => setSize(s)}
+          {sizeOptions.map((s) => (
+            <button key={s} role="radio" aria-checked={size === s} onClick={() => setSize(s as BangleSize)}
               className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold border focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${size === s ? 'bg-brand-700 text-white border-brand-700' : 'bg-white text-neutral-600 border-neutral-200 hover:border-brand-300'}`}>{s}</button>
           ))}
         </div>
@@ -68,7 +73,12 @@ export default function ProductCard({ product, onPersonalise }: { product: Produ
             <div className="text-sm sm:text-[15px] font-extrabold text-neutral-900">{inr(product.price)}</div>
             <div className="text-[11px] text-neutral-400"><s>{inr(product.mrp)}</s></div>
           </div>
-          {qty === 0 ? (
+          {outOfStock ? (
+            <a href={`https://wa.me/918859985492?text=${encodeURIComponent(`Hello Khanak! Is ${product.name} (₹${product.price}) back in stock? Please notify me.`)}`} target="_blank" rel="noreferrer" aria-label={`Notify me on WhatsApp when ${product.name} is back`}
+              className="shrink-0 px-4 py-2 rounded-lg bg-neutral-100 border-2 border-neutral-300 text-neutral-700 text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition">
+              <MessageCircle size={14} /> Notify me
+            </a>
+          ) : qty === 0 ? (
             <button onClick={add} aria-label={`Add ${product.name} size ${size} to cart`}
               className={`shrink-0 px-4 sm:px-5 py-2 rounded-lg border-2 font-extrabold text-sm tracking-wide transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${justAdded ? 'bg-emerald-600 border-emerald-600 text-white scale-105' : 'bg-white text-brand-700 border-brand-600 hover:bg-brand-700 hover:text-white active:scale-95'}`}>
               {justAdded ? t(lang, 'added') : t(lang, 'add')}
@@ -87,7 +97,7 @@ export default function ProductCard({ product, onPersonalise }: { product: Produ
             <PenLine size={12} /> Personalise velvet box · +₹299
           </button>
         )}
-        {product.stock <= 25 && <p className="text-[10px] font-semibold text-brand-600">Only {product.stock} left at this hub</p>}
+        {product.stock > 0 && product.stock <= 25 && <p className="text-[10px] font-semibold text-brand-600">Only {product.stock} left at this hub</p>}
         {(product.category === 'glass' || product.category === 'bridal' || product.category === 'festive') && (
           <p className="text-[10px] font-semibold text-emerald-700 flex items-center gap-1"><ShieldCheck size={11} /> 7-day breakage replacement</p>
         )}

@@ -47,6 +47,17 @@ export async function POST(req: NextRequest) {
       if (!error) persisted = 'supabase';
     } catch { /* fall back to in-memory only */ }
   }
+  // Designed confirmation + payment email (best-effort, never blocks).
+  const mailTo = (order as any).email as string | undefined;
+  if (mailTo?.includes('@')) {
+    void (async () => {
+      try {
+        const { sendMail, orderPlacedEmail } = await import('@/lib/mailer');
+        const m = orderPlacedEmail(order);
+        await sendMail({ to: mailTo, subject: m.subject, html: m.html });
+      } catch { /* best-effort */ }
+    })();
+  }
   return NextResponse.json({ ok: true, order, persisted }, { status: 201 });
 }
 

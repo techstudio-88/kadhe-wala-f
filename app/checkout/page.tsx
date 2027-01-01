@@ -42,8 +42,8 @@ export default function CheckoutPage() {
       const pos = await requestCurrentPosition();
       const hub = nearestHub(pos.lat, pos.lng);
       setLocation({ pincode: hub.pincode, area: hub.area, city: hub.city, eta: hub.eta, hub: hub.hub });
-      pushToast(`Location mil gayi — ${hub.city} · delivery ${hub.eta}`);
-    } catch { pushToast('Location nahi mili — permission allow karo, ya saved address hi chalega.', 'err'); }
+      pushToast(`Location found — ${hub.city} · delivery ${hub.eta}`);
+    } catch { pushToast('Location not found — please allow permission, or your saved address will be used.', 'err'); }
     setLocating(false);
   };
 
@@ -52,7 +52,7 @@ export default function CheckoutPage() {
     if (!items.length) return setErr('Cart khaali hai — pehle kuch add karo.');
     if (name.trim().length < 2) return setErr('Apna poora naam daalo.');
     if (!/^[6-9]\d{9}$/.test(phone.replace(/\s/g, ''))) return setErr('Sahi 10-digit Indian mobile number daalo.');
-    if (!selectedAddr) return setErr('Delivery address chahiye — My Orders / Account se add karo.');
+    if (!selectedAddr) return setErr('Delivery address is required — add one from My Orders / Account.');
     if (needsProof && !proofOk) return setErr('Proof confirm karo — photo, finish aur engraving spelling check karke checkbox tick karo.');
     // Account control: HOLD can browse but not order; BANNED cannot order.
     let status: string = customerStatus;
@@ -61,8 +61,8 @@ export default function CheckoutPage() {
       const d = await r.json().catch(() => ({}));
       if (d.status) { status = d.status; setCustomerStatus(d.status); }
     } catch { /* offline demo: fall through with the store value */ }
-    if (status === 'BANNED') return setErr('Ye account band hai — order nahi ho sakta. Appeal ke liye support ko WhatsApp karo.');
-    if (status === 'HOLD') return setErr('Tumhara account hold par hai — abhi order nahi ho sakta. Browse kar sakte ho; hold hat-te hi order hoga. Support se sampark karo.');
+    if (status === 'BANNED') return setErr('This account is blocked — orders are not allowed. WhatsApp support to appeal.');
+    if (status === 'HOLD') return setErr('Your account is on hold — orders are paused right now. You can keep browsing; ordering resumes as soon as the hold is removed. Please contact support.');
     setPlacing(true); setStep(0);
     const stepTimer = setInterval(() => setStep((x) => Math.min(2, x + 1)), 600);
     const hasCustom = items.some((i) => !i.instant);
@@ -70,7 +70,7 @@ export default function CheckoutPage() {
       id: 'KH' + Date.now().toString(36).toUpperCase().slice(-8),
       items: items.map((i) => ({ ...i })), subtotal: totals.subtotal, discount: totals.discount,
       promoCode, deliveryFee: totals.deliveryFee, handlingFee: totals.handlingFee, engravingFee: totals.engravingFee,
-      total: totals.total, name: name.trim(), phone: phone.replace(/\s/g, ''),
+      total: totals.total, name: name.trim(), phone: phone.replace(/\s/g, ''), email: useStore.getState().user?.email || '',
       address: selectedAddr.line, pincode: selectedAddr.pincode, city: selectedAddr.city,
       payment, etaLabel: hasCustom ? 'Made to order · arrives in 4-6 days' : `Arriving in ${location.eta}`,
       hasCustom, createdAt: Date.now(), hub: location.hub, status: 'CONFIRMED',
@@ -84,7 +84,7 @@ export default function CheckoutPage() {
     clearInterval(stepTimer);
     addOrder(order); setProfile({ name: order.name, phone: order.phone }); clearCart();
     setPlacing(false);
-    pushToast(`Order ${order.id} confirmed! 🎉`);
+    pushToast(`Order ${order.id} confirmed!`);
     router.push(`/order/${order.id}`);
   };
 
@@ -128,7 +128,7 @@ export default function CheckoutPage() {
                       <span><b>{a.label}</b> · {a.line}, {a.city} — {a.pincode}</span>
                     </label>
                   ))}
-                  {addresses.length === 0 && <p className="text-xs text-neutral-500">Koi saved address nahi hai — home page par Account → Addresses se add karo.</p>}
+                  {addresses.length === 0 && <p className="text-xs text-neutral-500">No saved address yet — add one from Account → Addresses on the home page.</p>}
                 </div>
                 <p className="text-xs font-bold text-neutral-600 mt-4 mb-1.5">Payment</p>
                 <div className="flex gap-2" role="radiogroup" aria-label="Payment method">
@@ -141,7 +141,7 @@ export default function CheckoutPage() {
               </section>
 
               {customerStatus === 'HOLD' && (
-                <p className="text-xs font-bold bg-amber-50 border border-amber-300 text-amber-800 rounded-2xl px-3.5 py-3 animate-rise" role="alert">Tumhara account <b>hold</b> par hai — browsing theek hai, lekin order place nahi hoga jab tak admin hold hata nahi deta.</p>
+                <p className="text-xs font-bold bg-amber-50 border border-amber-300 text-amber-800 rounded-2xl px-3.5 py-3 animate-rise" role="alert">Your account is on <b>hold</b> — browsing is fine, but orders are paused until the admin removes the hold.</p>
               )}
               {customerStatus === 'BANNED' && (
                 <p className="text-xs font-bold bg-red-50 border border-red-200 text-red-700 rounded-2xl px-3.5 py-3 animate-rise" role="alert">Ye account <b>band</b> hai. Order nahi ho sakta — appeal ke liye support ko WhatsApp karo.</p>
@@ -191,12 +191,14 @@ export default function CheckoutPage() {
                 <p className="flex justify-between"><span>Subtotal</span><span>{inr(totals.subtotal)}</span></p>
                 {totals.discount > 0 && <p className="flex justify-between text-emerald-700 font-semibold"><span>Promo {promoCode}</span><span>−{inr(totals.discount)}</span></p>}
                 {totals.engravingFee > 0 && <p className="flex justify-between text-gold-700 font-semibold"><span>Engraving</span><span>+{inr(totals.engravingFee)}</span></p>}
+                {totals.autoOffer > 0 && <p className="flex justify-between text-emerald-700 font-semibold"><span>Offer · order above ₹1,159</span><span>−{inr(totals.autoOffer)}</span></p>}
+                {totals.deliveryFee === 0 && totals.subtotal < 1159 && <p className="text-[11px] text-emerald-700 font-semibold">You unlocked free delivery (above ₹559). Add {inr(1159 - totals.subtotal)} more for ₹50 off.</p>}
                 <p className="flex justify-between"><span>Delivery</span><span>{totals.deliveryFee === 0 ? <b className="text-emerald-700">FREE</b> : inr(totals.deliveryFee)}</span></p>
                 <p className="flex justify-between"><span>Handling</span><span>{totals.handlingFee === 0 ? <b className="text-emerald-700">FREE</b> : inr(totals.handlingFee)}</span></p>
                 <p className="flex justify-between font-black text-base text-neutral-900 pt-1.5 border-t"><span>To pay ({payment})</span><span>{inr(totals.total)}</span></p>
               </div>
               <button onClick={place} disabled={placing} className="mt-4 w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 text-white font-extrabold shadow-card hover:brightness-110 disabled:opacity-60 active:scale-[.98] transition flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
-                {placing ? <><Loader2 size={19} className="animate-spin" />{['Order place ho raha hai…', 'Hub confirm kar raha hai…', 'Bas ho gaya…'][step]}</> : <>Place order · {inr(totals.total)}</>}
+                {placing ? <><Loader2 size={19} className="animate-spin" />{['Placing your order…', 'Confirming with the hub…', 'Almost done…'][step]}</> : <>Place order · {inr(totals.total)}</>}
               </button>
               {placing && <div className="h-1.5 rounded-full bg-brand-50 overflow-hidden mt-2" aria-hidden><div className="h-full bg-gradient-to-r from-gold-400 to-brand-600 transition-all duration-700" style={{ width: `${[25, 60, 100][step]}%` }} /></div>}
               <p className="text-[11px] text-center text-neutral-400 mt-2 flex items-center justify-center gap-1"><Gift size={11} /> Order ke baad receipt QR ke saath milegi</p>

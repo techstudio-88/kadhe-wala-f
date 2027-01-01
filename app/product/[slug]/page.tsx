@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { use, useEffect, useState, type CSSProperties } from 'react';
-import { ArrowLeft, BadgeCheck, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Minus, PenLine, Plus, RotateCcw, ShieldCheck, ShoppingCart, Star, Truck } from 'lucide-react';
+import { use, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { ArrowLeft, BadgeCheck, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, MessageCircle, Minus, PenLine, Plus, RotateCcw, ShieldCheck, ShoppingCart, Star, Truck } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import ProductCard from '@/components/ProductCard';
 import PersonalizeModal from '@/components/PersonalizeModal';
@@ -12,6 +12,7 @@ import { PRODUCTS, SIZES, poolFor, type BangleSize, type Product } from '@/data/
 import { applyProductFlags, useStore } from '@/store/cartStore';
 import { themeCssVars } from '@/lib/themes';
 import { discountPct, inr } from '@/lib/format';
+import { estimateDelivery } from '@/lib/eta';
 
 export default function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
@@ -35,7 +36,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
     }
   }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
   const location = useStore((s) => s.location);
+  const etaLabel = estimateDelivery({ instant: product.instant, pincode: location.pincode, distKm: location.distKm }).label;
   const [recent, setRecent] = useState<Product[]>([]);
+  const [showAllSug, setShowAllSug] = useState(false);
   useEffect(() => {
     try {
       const raw: unknown = JSON.parse(sessionStorage.getItem('khanak-recent') || '[]');
@@ -54,6 +57,16 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
 
   const inactive = productFlags[product.id]?.active === false;
   const related = applyProductFlags([...PRODUCTS, ...customProducts], productFlags).filter((p) => p.category === product.category && p.id !== product.id).slice(0, 5);
+  const suggestions = useMemo(() => {
+    const seen = new Set<string>([product.id]);
+    const out: Product[] = [];
+    for (const cand of [...related, ...PRODUCTS.filter((x) => x.category === product.category), ...PRODUCTS]) {
+      if (seen.has(cand.id)) continue;
+      seen.add(cand.id); out.push(cand);
+      if (out.length >= 20) break;
+    }
+    return out;
+  }, [related, product.id, product.category]);
   const off = discountPct(product.price, product.mrp);
   const isGlassLike = ['glass', 'bridal', 'festive'].includes(product.category);
   const etaDays: [number, number] = product.instant ? [2, 3] : [4, 6];
@@ -130,7 +143,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
               {off > 0 && <span className="text-emerald-700 font-extrabold text-sm">{off}% off</span>}
             </div>
             <p className="text-sm text-neutral-600 leading-relaxed mt-3">{product.desc}</p>
-            <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-emerald-700 mt-3"><Truck size={16} /> FREE delivery by {fmtDay(etaDays[1])}<span className="text-neutral-400 font-semibold">· {product.instant ? `ready stock · ${location.city} tak ${location.eta}` : `made to order · dispatch by ${fmtDay(etaDays[0])}`}</span></p>
+            <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-emerald-700 mt-3"><Truck size={16} /> Estimated delivery {etaLabel}<span className="text-neutral-400 font-semibold">· {product.instant ? `ready stock at the ${location.hub}` : 'made to order at Firozabad karkhana'} · COD available</span></p>
             <div className="mt-4 bg-white border border-brand-100 rounded-2xl p-4">
               <h2 className="font-extrabold text-sm">About this item</h2>
               <ul className="mt-2 space-y-1.5 text-sm text-neutral-600">
@@ -145,16 +158,27 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                   className={`px-4 py-2.5 rounded-xl border-2 text-sm font-extrabold transition active:scale-95 ${size === s ? 'bg-brand-700 text-white border-brand-700 shadow-card' : 'bg-white border-neutral-200 hover:border-brand-300'}`}>{s}</button>
               ))}
             </div>
-            <p className="text-[11px] text-neutral-400 mt-1.5">Free size exchange — size galat aaya to 2-2 se 2-10 tak badal denge.</p>
+            <p className="text-[11px] text-neutral-400 mt-1.5">Free size exchange — if the size is wrong, we will change it from 2-2 to 2-10.</p>
 
+            {product.stock <= 0 && (
+              <div className="mt-5 bg-red-50 border border-red-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 animate-rise">
+                <div className="flex-1">
+                  <p className="font-extrabold text-red-800">This set is out of stock</p>
+                  <p className="text-xs text-red-600 mt-0.5">A new batch is being made at our Firozabad karkhana. Message us on WhatsApp and we will notify you the moment it is back.</p>
+                </div>
+                <a href={`https://wa.me/918859985492?text=${encodeURIComponent(`Hello Khanak! ${product.name} is out of stock — please notify me when it is back.`)}`} target="_blank" rel="noreferrer" className="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-sm hover:bg-emerald-700 active:scale-95 transition">
+                  <MessageCircle size={17} /> Notify me on WhatsApp
+                </a>
+              </div>
+            )}
             <div className="flex items-center gap-2.5 mt-5">
               <span className="flex items-center rounded-xl bg-white border-2 border-brand-100 overflow-hidden" aria-label="Quantity">
                 <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity" className="px-3.5 py-3 hover:bg-brand-50 active:scale-90 transition"><Minus size={16} /></button>
                 <span className="min-w-8 text-center font-extrabold">{qty}</span>
                 <button onClick={() => setQty((q) => Math.min(20, q + 1))} aria-label="Increase quantity" className="px-3.5 py-3 hover:bg-brand-50 active:scale-90 transition"><Plus size={16} /></button>
               </span>
-              <button onClick={add} disabled={inactive} className={`flex-1 py-3.5 rounded-xl font-extrabold text-white shadow-card flex items-center justify-center gap-2 active:scale-[.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${added ? 'bg-emerald-600' : 'bg-gradient-to-r from-brand-700 to-brand-600 hover:brightness-110 disabled:opacity-50'}`}>
-                {added ? <><Check size={18} /> Added to cart</> : <><ShoppingCart size={18} /> Add to cart · {inr(product.price * qty)}</>}
+              <button onClick={add} disabled={inactive || product.stock <= 0} className={`flex-1 py-3.5 rounded-xl font-extrabold text-white shadow-card flex items-center justify-center gap-2 active:scale-[.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${added ? 'bg-emerald-600' : 'bg-gradient-to-r from-brand-700 to-brand-600 hover:brightness-110 disabled:opacity-50'}`}>
+                {product.stock <= 0 ? 'Out of stock' : added ? <><Check size={18} /> Added to cart</> : <><ShoppingCart size={18} /> Add to cart · {inr(product.price * qty)}</>}
               </button>
             </div>
 
@@ -165,17 +189,17 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                 </button>
               )}
               <Link href="/ai-match" className="py-3 rounded-xl bg-white border-2 border-brand-600 text-brand-700 font-extrabold text-sm flex items-center justify-center gap-1.5 hover:bg-brand-50 active:scale-95 transition">
-                <Camera size={16} /> Lehenga se match karo
+                <Camera size={16} /> Match with your lehenga
               </Link>
             </div>
 
             <ul className="mt-5 space-y-2 text-sm text-neutral-600">
-              <li className="flex gap-2"><Truck size={16} className="text-brand-600 shrink-0 mt-0.5" /> Delivery: {product.etaLabel.toLowerCase()} · COD/UPI available · free delivery ₹499+ par</li>
+              <li className="flex gap-2"><Truck size={16} className="text-brand-600 shrink-0 mt-0.5" /> Delivery: {product.etaLabel.toLowerCase()} · COD/UPI available · free delivery ₹559+ par</li>
               {isGlassLike && <li className="flex gap-2"><ShieldCheck size={16} className="text-emerald-600 shrink-0 mt-0.5" /> <span><b>Breakage guarantee:</b> glass/lac chudi 7 din mein tooti to free replacement.</span></li>}
               <li className="flex gap-2"><RotateCcw size={16} className="text-brand-600 shrink-0 mt-0.5" /> Free size exchange (2-2 → 2-10), koi sawaal nahi poochhenge.</li>
             </ul>
             {inactive && <p className="mt-3 text-xs font-bold bg-red-50 border border-red-200 text-red-700 rounded-xl px-3 py-2.5" role="alert">Ye item abhi admin dwara roka gaya hai — dusra design chuno, ya kuch din mein wapas aao. Jo cart mein pehle se hai woh safe hai.</p>}
-            <p className={`text-xs font-bold mt-4 ${product.stock <= 25 ? 'text-brand-600' : 'text-neutral-400'}`}>{inactive ? 'Stock abhi band hai' : product.stock <= 25 ? `Sirf ${product.stock} bache hain is hub par — jaldi karo.` : `${product.stock} ready stock available`}</p>
+            <p className={`text-xs font-bold mt-4 ${product.stock <= 0 ? 'text-red-600' : product.stock <= 25 ? 'text-brand-600' : 'text-neutral-400'}`}>{product.stock <= 0 ? 'Out of stock — new batch being made' : inactive ? 'Stock currently unavailable' : product.stock <= 25 ? `Only ${product.stock} left at this hub — order soon.` : `${product.stock} ready stock available`}</p>
           </section>
         </div>
 
@@ -184,8 +208,8 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
           <h2 className="text-xl font-extrabold mb-3">Delivery, returns & guarantee</h2>
           <div className="grid sm:grid-cols-2 gap-2.5">
             {[
-              { icon: <Truck size={17} />, t: 'Delivery & COD', s: `Ready sets arrive in 2–4 days — ${location.city} tak ${location.eta}. Free delivery on ₹499+. COD up to ₹49,999; UPI/Card par instant confirmation.` },
-              { icon: <ShieldCheck size={17} />, t: '7-Day Breakage Guarantee', s: 'Glass/lac chudi delivery ke 7 din mein tooti to FREE replacement — WhatsApp par photo bhejo, naya set dispatch ho jayega.' },
+              { icon: <Truck size={17} />, t: 'Delivery & COD', s: `Ready sets arrive in 2–4 days — ${location.eta} to ${location.city}. Free delivery on ₹559+. COD up to ₹49,999; instant confirmation on UPI/Card.` },
+              { icon: <ShieldCheck size={17} />, t: '7-Day Breakage Guarantee', s: 'If glass/lac bangles break within 7 days of delivery, get a FREE replacement — send a photo on WhatsApp and a new set will be dispatched.' },
               { icon: <RotateCcw size={17} />, t: 'Free Size Exchange & Returns', s: 'Size 2-2 → 2-10 free exchange, bina sawaal. Custom shade-match sets par bhi size exchange milta hai (shade, proof approve hone ke baad change nahi hota).' },
               { icon: <BadgeCheck size={17} />, t: 'Secure Payments & Invoice', s: 'UPI, cards aur COD — sab secure tareeke se. Har order ki downloadable tax invoice order page se turant milti hai.' },
             ].map((x, i) => (
@@ -235,9 +259,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
             </div>
             <div className="space-y-2.5">
               {[
-                { n: 'Ananya Sharma', c: 'Jaipur', s: 5, t: 'Bilkul photo jaisa set aaya — colour, shine sab perfect. Velvet box par naam bhi sahi engrave hua tha. Maa ne bhi same mangwaya.' },
-                { n: 'Priya Verma', c: 'Lucknow', s: 5, t: 'Size ek number bada chahiye tha — exchange bilkul free ho gaya, 2 din mein naya size mil gaya. Quality premium hai, karkhane wali finishing dikhti hai.' },
-                { n: 'Kavita Rathore', c: 'Indore', s: 4, t: 'Boutique ke liye bulk mein liya tha. Rate bazaar se behtar aur packing bahut achhi thi — ek bhi piece toota nahi. Dobara order karungi.' },
+                { n: 'Ananya Sharma', c: 'Jaipur', s: 5, t: 'Set arrived exactly like the photo — colour and shine both perfect. The name was engraved correctly on the velvet box. My mother ordered the same too.' },
+                { n: 'Priya Verma', c: 'Lucknow', s: 5, t: 'I needed one size up — exchange was completely free and the new size arrived in 2 days. Premium quality with true karkhana finishing.' },
+                { n: 'Kavita Rathore', c: 'Indore', s: 4, t: 'Ordered in bulk for my boutique. Rates better than the market and packing was excellent — not a single piece broke. Will order again.' },
               ].map((r, i) => (
                 <article key={r.n} className="bg-white border border-brand-100 rounded-2xl p-4 shadow-card animate-rise" style={{ animationDelay: `${i * 70}ms` }}>
                   <p className="flex items-center gap-2 text-sm font-extrabold">{r.n} <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">VERIFIED PURCHASE</span></p>
@@ -249,17 +273,20 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
           </div>
         </section>
 
-        {related.length > 0 && (
-          <section className="mt-10">
-            <h2 className="text-xl font-extrabold mb-3">Same type ke aur designs</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
-              {related.map((p) => <ProductCard key={p.id} product={p} onPersonalise={setPersonalise} />)}
-            </div>
-          </section>
-        )}
+        <section className="mt-10" aria-label="Suggested products">
+          <h2 className="text-xl font-extrabold mb-3">You may also like</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+            {suggestions.slice(0, showAllSug ? 20 : 10).map((p) => <ProductCard key={p.id} product={p} onPersonalise={setPersonalise} />)}
+          </div>
+          {!showAllSug && suggestions.length > 10 && (
+            <button onClick={() => setShowAllSug(true)} className="mt-4 w-full py-3 rounded-xl bg-white border-2 border-brand-600 text-brand-700 font-extrabold text-sm hover:bg-brand-50 active:scale-[.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+              Show more designs ({suggestions.length - 10} more)
+            </button>
+          )}
+        </section>
         {recent.length > 0 && (
           <section className="mt-10" aria-label="Recently viewed">
-            <h2 className="text-xl font-extrabold mb-3">Recently viewed — wapas dekho</h2>
+            <h2 className="text-xl font-extrabold mb-3">Recently viewed</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
               {recent.map((p) => <ProductCard key={p.id} product={p} onPersonalise={setPersonalise} />)}
             </div>
@@ -273,14 +300,14 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
             <span className="block font-black leading-none">{inr(product.price)}</span>
             <s className="block text-[11px] text-neutral-400 leading-tight">{inr(product.mrp)}</s>
           </span>
-          <button onClick={add} disabled={inactive} className={`flex-1 py-3 rounded-xl font-extrabold text-sm text-white shadow-card flex items-center justify-center gap-1.5 active:scale-[.98] transition ${added ? 'bg-emerald-600' : 'bg-gradient-to-r from-brand-700 to-brand-600 disabled:opacity-50'}`}>
-            {added ? <><Check size={16} /> Added to cart</> : <><ShoppingCart size={16} /> Add to cart · {inr(product.price * qty)}</>}
+          <button onClick={add} disabled={inactive || product.stock <= 0} className={`flex-1 py-3 rounded-xl font-extrabold text-sm text-white shadow-card flex items-center justify-center gap-1.5 active:scale-[.98] transition ${added ? 'bg-emerald-600' : 'bg-gradient-to-r from-brand-700 to-brand-600 disabled:opacity-50'}`}>
+            {product.stock <= 0 ? 'Out of stock' : added ? <><Check size={16} /> Added to cart</> : <><ShoppingCart size={16} /> Add to cart · {inr(product.price * qty)}</>}
           </button>
         </div>
       </div>
 
-      <PersonalizeModal product={personalise} onClose={() => setPersonalise(null)} onAdded={() => pushToast('Personalised velvet box cart mein add ho gaya 🎁')} />
-      <WhatsAppFloat text={`Namaste Khanak! Mujhe "${product.name}" ke baare mein kuch poochna hai.`} />
+      <PersonalizeModal product={personalise} onClose={() => setPersonalise(null)} onAdded={() => pushToast('Personalised velvet box added to cart')} />
+      <WhatsAppFloat text={`Hello Khanak! I have a question about "${product.name}".`} />
       <ToastViewport />
     </div>
   );

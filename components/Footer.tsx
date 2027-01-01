@@ -10,7 +10,7 @@ export default function Footer() {
     <footer className="mt-10 bg-brand-950 text-white" aria-label="Khanak footer">
       <div className="max-w-7xl mx-auto px-4 py-8 grid gap-6 sm:grid-cols-3">
         <div>
-          <p className="font-black text-xl">khanak<span className="text-gold-400">.</span></p>
+          <p className="font-black text-xl">khanak</p>
           <p className="text-xs text-brand-100/70 leading-relaxed mt-2">
             Firozabad karkhana direct bangle store — bridal sets, glass chudi, kade-kangan,
             lehenga shade-matching aur engraved velvet boxes, pure Bharat mein delivery.
@@ -33,7 +33,7 @@ export default function Footer() {
           <p className="text-[11px] font-extrabold uppercase tracking-wider text-gold-300">Humse baat karo</p>
           <p className="text-xs text-brand-100/70 mt-2.5 leading-relaxed">Subah 9 — raat 9, har din. Order, size, breakage ya bulk sourcing — WhatsApp par turant jawab.</p>
           <div className="flex flex-wrap gap-2 mt-3">
-            <a href={`https://wa.me/${KHANAK_WHATSAPP}?text=${encodeURIComponent('Namaste Khanak! Mujhe bangles ke baare mein kuch poochna hai.')}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#128C4B] text-white text-xs font-extrabold hover:bg-[#0e7a3f] active:scale-95 transition">
+            <a href={`https://wa.me/${KHANAK_WHATSAPP}?text=${encodeURIComponent('Hello Khanak! I have a question about bangles.')}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#128C4B] text-white text-xs font-extrabold hover:bg-[#0e7a3f] active:scale-95 transition">
               <MessageCircle size={14} /> WhatsApp {waDisplay}
             </a>
             <a href={`mailto:${KHANAK_EMAIL}`} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/30 text-xs font-extrabold hover:bg-white/10 active:scale-95 transition">
@@ -49,7 +49,7 @@ export default function Footer() {
         <p className="max-w-7xl mx-auto px-4 py-3.5 text-[11px] text-brand-100/50 flex flex-wrap gap-x-4 gap-y-1">
           <span>© {new Date().getFullYear()} Khanak · Firozabad, Uttar Pradesh</span>
           <span>Made in Bharat</span>
-          <span>COD available · Free delivery ₹499+ par</span>
+          <span>COD available · Free delivery ₹559+ par</span>
         </p>
       </div>
     </footer>
