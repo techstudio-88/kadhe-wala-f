@@ -141,7 +141,7 @@ export default function SellPage() {
   return (
     <div style={themeCssVars('all') as CSSProperties} className="min-h-screen bg-cream">
       <SiteHeader />
-      <main className="pb-28 lg:pb-10">
+      <main className="pb-32 lg:pb-10">
         {/* ── Hero ── */}
         <section className="relative overflow-hidden bg-brand-950 text-white" aria-label="Sell on Khanak">
           {/* eslint-disable-next-line @next/next/no-img-element */}

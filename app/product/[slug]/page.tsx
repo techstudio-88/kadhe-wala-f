@@ -105,7 +105,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
     <div style={themeCssVars(product.category) as CSSProperties} className="min-h-screen bg-cream">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
       <SiteHeader />
-      <main className="max-w-7xl mx-auto px-3 sm:px-4 py-5 pb-36 lg:pb-10">
+      <main className="max-w-7xl mx-auto px-3 sm:px-4 py-5 pb-44 lg:pb-10">
         <Link href="/shop" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline"><ArrowLeft size={15} /> Shop par wapas</Link>
 
         <div className="grid lg:grid-cols-2 gap-5 mt-4 items-start">
@@ -294,7 +294,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
         )}
       </main>
       {/* Mobile sticky buy bar — sits above the bottom taskbar */}
-      <div className="fixed inset-x-0 bottom-16 lg:hidden z-40 bg-white/95 backdrop-blur border-t border-brand-100 shadow-pop" aria-label="Buy this item">
+      <div className="fixed inset-x-0 bottom-[calc(4.6rem+env(safe-area-inset-bottom))] lg:hidden z-40 bg-white/95 backdrop-blur border-t border-brand-100 shadow-pop" aria-label="Buy this item">
         <div className="px-3 pt-2.5 flex items-center gap-2.5" style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}>
           <span className="shrink-0">
             <span className="block font-black leading-none">{inr(product.price)}</span>

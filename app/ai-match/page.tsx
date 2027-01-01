@@ -27,7 +27,7 @@ export default function AiMatchPage() {
   return (
     <div style={themeCssVars('custom') as CSSProperties} className="min-h-screen bg-cream">
       <SiteHeader />
-      <main className="max-w-6xl mx-auto px-3 sm:px-4 py-5 pb-24">
+      <main className="max-w-6xl mx-auto px-3 sm:px-4 py-5 pb-32">
         <Reveal>
           <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 text-white p-5 sm:p-8 shadow-card">
             <div className="absolute -right-8 -top-8 w-44 h-44 rounded-full border-[14px] border-gold-300/25 animate-floaty" aria-hidden />

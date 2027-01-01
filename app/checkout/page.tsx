@@ -93,7 +93,7 @@ export default function CheckoutPage() {
   return (
     <div style={themeCssVars(category) as CSSProperties} className="min-h-screen bg-cream">
       <SiteHeader />
-      <main className="max-w-5xl mx-auto px-3 sm:px-4 py-5 pb-24">
+      <main className="max-w-5xl mx-auto px-3 sm:px-4 py-5 pb-32">
         <Link href="/cart" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline"><ArrowLeft size={15} /> Back to cart</Link>
         <h1 className="text-2xl sm:text-3xl font-black mt-2 animate-rise">Checkout</h1>
         <p className="text-sm text-neutral-500 mt-1">COD / UPI ready · delivery {location.eta} mein {location.city} tak</p>

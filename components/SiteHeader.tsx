@@ -52,7 +52,7 @@ export default function SiteHeader() {
       </div>
     </header>
     {totals.count > 0 && !pathname.startsWith('/cart') && !pathname.startsWith('/checkout') && !pathname.startsWith('/admin') && (
-      <Link href="/cart" key={totals.count} className="fixed bottom-24 lg:hidden inset-x-3 z-40 flex items-center justify-between gap-3 bg-brand-700 text-white rounded-2xl shadow-pop px-4 py-3 animate-rise focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-300" aria-label={`View cart, ${totals.count} items, ${inr(totals.total)}`}>
+      <Link href="/cart" key={totals.count} className="fixed bottom-[calc(5.3rem+env(safe-area-inset-bottom))] lg:hidden inset-x-3 z-40 flex items-center justify-between gap-3 bg-brand-700 text-white rounded-2xl shadow-pop px-4 py-3 animate-rise focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-300" aria-label={`View cart, ${totals.count} items, ${inr(totals.total)}`}>
         <span className="flex items-center gap-2 font-extrabold text-sm"><ShoppingCart size={18} /> {totals.count} item{totals.count > 1 ? 's' : ''} added</span>
         <span className="font-black text-sm">{inr(totals.total)} · View cart →</span>
       </Link>

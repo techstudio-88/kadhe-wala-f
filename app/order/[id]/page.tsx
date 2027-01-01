@@ -42,7 +42,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   return (
     <div style={themeCssVars(category) as CSSProperties} className="min-h-screen bg-cream">
       <SiteHeader />
-      <main className="max-w-4xl mx-auto px-3 sm:px-4 py-5 pb-24">
+      <main className="max-w-4xl mx-auto px-3 sm:px-4 py-5 pb-32">
         <Link href="/my-orders" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline"><ArrowLeft size={15} /> My Orders</Link>
 
         {!order ? (

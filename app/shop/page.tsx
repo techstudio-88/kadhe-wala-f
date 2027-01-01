@@ -43,7 +43,7 @@ export default function ShopPage() {
   return (
     <div style={themeCssVars(category) as CSSProperties} className="min-h-screen bg-cream">
       <SiteHeader />
-      <main className="max-w-7xl mx-auto px-3 sm:px-4 py-5 pb-24 lg:pb-10">
+      <main className="max-w-7xl mx-auto px-3 sm:px-4 py-5 pb-32 lg:pb-10">
         <h1 className="text-2xl sm:text-3xl font-black animate-rise">{t(lang, 'cat_all')} — Shop all bangles</h1>
         <p className="text-sm text-neutral-500 mt-1 animate-rise" style={{ animationDelay: '80ms' }}>Kade, kangan, glass chudi, bridal sets and velvet boxes — delivery in 2–4 days, across India.</p>
 

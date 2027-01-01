@@ -47,7 +47,7 @@ export default function MyOrdersPage() {
   return (
     <div style={themeCssVars(category) as CSSProperties} className="min-h-screen bg-cream">
       <SiteHeader />
-      <main className="max-w-5xl mx-auto px-3 sm:px-4 py-5 pb-24">
+      <main className="max-w-5xl mx-auto px-3 sm:px-4 py-5 pb-32">
         <h1 className="text-2xl sm:text-3xl font-black animate-rise">My Orders</h1>
         <p className="text-sm text-neutral-500 mt-1">Live status, reorder and support — all in one place.</p>
 
