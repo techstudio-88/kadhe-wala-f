@@ -48,6 +48,9 @@ export default function AdminPage() {
   const [err, setErr] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [prePhone, setPrePhone] = useState(''); const [preName, setPreName] = useState('');
+  const [photoDetect, setPhotoDetect] = useState('');
+  const [pendingDetect, setPendingDetect] = useState<{ category: string; name: string; colour: string } | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [otpPanel, setOtpPanel] = useState<any>(null);
   const [otpTestPhone, setOtpTestPhone] = useState('');
   const [otpBusy, setOtpBusy] = useState(false);
@@ -446,10 +449,6 @@ export default function AdminPage() {
       pushToast('Item removed from store.', 'ok');
     } catch (err: any) { pushToast(err?.message || 'Item could not be deleted.', 'err'); }
   };
-
-  const [photoDetect, setPhotoDetect] = useState('');
-  const [pendingDetect, setPendingDetect] = useState<{ category: string; name: string; colour: string } | null>(null);
-  const [photoBusy, setPhotoBusy] = useState(false);
 
   const detectPhoto = async (file: File) => {
     setPhotoBusy(true); setPhotoDetect('Reading photo…'); setPendingDetect(null);
