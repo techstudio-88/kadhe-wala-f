@@ -202,15 +202,6 @@ export default function Home() {
 
   if (boot === 'splash') return <Splash onDone={() => { setSplashSeen(true); setBoot(nextBoot()); }} />;
 
-  if (boot === 'landing') {
-    return (
-      <Landing
-        onStart={() => { setLandingSeen(true); setLangChosen(true); setBoot(user ? 'app' : 'auth'); }}
-        onMatch={() => { setLandingSeen(true); setLangChosen(true); setGuestMode(true); setBoot('app'); setTimeout(() => setShadeOpen(true), 350); }}
-      />
-    );
-  }
-
   if (boot === 'auth') {
     return (
       <>
