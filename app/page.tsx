@@ -222,7 +222,7 @@ export default function Home() {
       <Navbar onOpenCart={() => setCartOpen(true)} onOpenAccount={() => { setTrackOrderId(null); setAccountOpen(true); }} onOpenShade={() => setShadeOpen(true)} />
       <CategoryRail onOpenShade={() => setShadeOpen(true)} />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-4 pb-28 lg:pb-10">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-4 pb-36 lg:pb-10">
         {/* Blinkit/Flipkart-Mint style: auto-sliding offers right under search */}
         <div className="mt-3 animate-rise" key={lang}>
           <OfferCarousel slides={offerSlides} lang={lang} />
@@ -320,7 +320,7 @@ export default function Home() {
             </span>
           </Link>
           {recentPop && (
-          <div className="fixed inset-x-3 bottom-28 lg:bottom-6 lg:inset-x-auto lg:right-6 lg:w-[380px] z-[55] bg-white border border-brand-100 shadow-pop rounded-3xl p-3.5 flex gap-3 items-start animate-rise" role="dialog" aria-label="Your last viewed product">
+          <div className="fixed inset-x-3 bottom-[calc(9.6rem+env(safe-area-inset-bottom))] lg:bottom-24 lg:inset-x-auto lg:right-6 lg:w-[380px] z-[55] bg-white border border-brand-100 shadow-pop rounded-3xl p-3.5 flex gap-3 items-start animate-rise" role="dialog" aria-label="Your last viewed product">
             {recentPop.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={recentPop.image} alt="" className="w-14 h-14 rounded-2xl object-cover shrink-0" />
@@ -369,14 +369,14 @@ export default function Home() {
       {/* Floating cart pill (Blinkit-style) */}
       {totals.count > 0 && !cartOpen && (
         <button onClick={() => setCartOpen(true)} aria-label={`View cart, ${totals.count} items, ${inr(totals.total)}`}
-          className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-5 sm:bottom-5 z-40 bg-gradient-to-r from-brand-700 to-brand-600 hover:brightness-110 text-white rounded-2xl shadow-pop px-4 py-3.5 flex items-center gap-3 animate-rise focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 sm:min-w-[320px]">
+          className="fixed bottom-[calc(5.2rem+env(safe-area-inset-bottom))] lg:bottom-5 inset-x-4 sm:inset-x-auto sm:right-5 z-40 bg-gradient-to-r from-brand-700 to-brand-600 hover:brightness-110 text-white rounded-2xl shadow-pop px-4 py-3.5 flex items-center gap-3 animate-rise focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 sm:min-w-[320px]">
           <span key={totals.count} className="inline-flex animate-bounceCart"><ShoppingCart size={20} className="text-gold-300 shrink-0" /></span>
           <span className="text-left leading-tight flex-1"><span className="block text-sm font-extrabold">{totals.count} {t(lang, 'items')} · {inr(totals.total)}</span><span className="block text-[11px] text-brand-200">{totals.deliveryFee === 0 ? t(lang, 'freeDelivery') + ' unlocked!' : `Add ${inr(499 - totals.subtotal)} for FREE delivery`}</span></span>
           <span className="font-extrabold text-sm flex items-center gap-1">{t(lang, 'viewCart')} <ArrowRight size={15} /></span>
         </button>
       )}
 
-      {toast && <div role="status" className="fixed bottom-24 sm:bottom-6 left-1/2 -translate-x-1/2 z-[90] bg-brand-950 text-white text-sm font-bold px-4 py-3 rounded-2xl shadow-pop animate-rise max-w-[92vw] text-center">{toast}</div>}
+      {toast && <div role="status" className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-6 left-1/2 -translate-x-1/2 z-[90] bg-brand-950 text-white text-sm font-bold px-4 py-3 rounded-2xl shadow-pop animate-rise max-w-[92vw] text-center">{toast}</div>}
 
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} onPlaced={openTracker} />
       <ShadeMatchModal open={shadeOpen} onClose={() => setShadeOpen(false)} onAdded={() => { setToast('Your shade-matched set is in the cart — bespoke making starts after checkout.'); setCartOpen(true); }} />

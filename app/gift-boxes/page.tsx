@@ -23,7 +23,7 @@ export default function GiftBoxesPage() {
   return (
     <div style={themeCssVars('velvet') as CSSProperties} className="min-h-screen bg-cream">
       <SiteHeader />
-      <main className="max-w-7xl mx-auto px-3 sm:px-4 py-5 pb-24">
+      <main className="max-w-7xl mx-auto px-3 sm:px-4 py-5 pb-32">
         <Reveal>
           <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-800 to-brand-600 text-white p-5 sm:p-8 shadow-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}

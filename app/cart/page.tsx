@@ -22,7 +22,7 @@ export default function CartPage() {
   return (
     <div style={themeCssVars(category) as CSSProperties} className="min-h-screen bg-cream">
       <SiteHeader />
-      <main className="max-w-5xl mx-auto px-3 sm:px-4 py-5 pb-24">
+      <main className="max-w-5xl mx-auto px-3 sm:px-4 py-5 pb-32">
         <h1 className="text-2xl sm:text-3xl font-black animate-rise">Your cart {totals.count > 0 && <span className="text-brand-600 text-xl">· {totals.count} items</span>}</h1>
 
         {items.length === 0 ? (
