@@ -22,7 +22,8 @@ export default function OfferCarousel({ slides, lang, heading }: { slides: Offer
     return () => clearInterval(t);
   }, [paused, go, idx]);
 
-  const s = slides[idx];
+  if (!slides || slides.length === 0) return null;
+  const s = slides[idx % slides.length];
   return (
     <section aria-label={heading || t(lang, 'offersForYou')}>
       <div className="flex items-center justify-between mb-2 px-0.5">
@@ -49,15 +50,15 @@ export default function OfferCarousel({ slides, lang, heading }: { slides: Offer
           <span className={`absolute inset-0 bg-gradient-to-br ${s.cls}`} aria-hidden />
           {s.image && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={s.image} alt="" aria-hidden className="absolute inset-y-0 right-0 w-[58%] sm:w-[50%] h-full object-cover" loading="lazy" />
+            <img src={s.image} alt="" aria-hidden className="absolute inset-y-0 right-0 w-[62%] sm:w-[52%] h-full object-cover [mask-image:linear-gradient(to_right,transparent_0%,black_42%)]" loading="lazy" />
           )}
           <span className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" aria-hidden />
           <span className="absolute top-3 right-3 w-10 h-10 rounded-full bg-white text-brand-800 grid place-items-center shadow-pop shrink-0" aria-hidden>{ICONS[s.icon]}</span>
-          <span className="relative flex flex-col justify-center h-40 sm:h-44 p-4 sm:p-5 max-w-[80%] sm:max-w-[66%]">
+          <span className="relative flex flex-col justify-center h-[7.5rem] sm:h-44 p-3.5 sm:p-5 max-w-[82%] sm:max-w-[66%]">
             <span className="block text-[10px] font-extrabold tracking-[.18em] uppercase text-gold-300">{s.eyebrow}</span>
-            <span className="block text-xl sm:text-2xl font-black leading-tight mt-1">{s.title}</span>
-            <span className="block text-xs sm:text-sm text-white/85 mt-1 leading-relaxed line-clamp-2">{s.sub}</span>
-            <span className="inline-flex self-start items-center mt-3 text-xs font-extrabold bg-white text-brand-900 rounded-full px-3.5 py-1.5 shadow">{s.cta}</span>
+            <span className="block text-lg sm:text-2xl font-black leading-tight mt-0.5 sm:mt-1">{s.title}</span>
+            <span className="block text-[11px] sm:text-sm text-white/85 mt-0.5 sm:mt-1 leading-snug sm:leading-relaxed line-clamp-2">{s.sub}</span>
+            <span className="inline-flex self-start items-center mt-2 sm:mt-3 text-[11px] sm:text-xs font-extrabold bg-white text-brand-900 rounded-full px-3 sm:px-3.5 py-1 sm:py-1.5 shadow">{s.cta}</span>
           </span>
         </button>
 
