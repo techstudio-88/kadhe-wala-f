@@ -61,12 +61,14 @@ export default function Home() {
   const productFlags = useStore((s) => s.productFlags); const hydrateProductFlags = useStore((s) => s.hydrateProductFlags);
   const setAnnouncement = useStore((s) => s.setAnnouncement);
   const splashSeen = useStore((s) => s.splashSeen); const setSplashSeen = useStore((s) => s.setSplashSeen);
+  const welcomeSeen = useStore((s) => s.welcomeSeen); const setWelcomeSeen = useStore((s) => s.setWelcomeSeen);
   const guestMode = useStore((s) => s.guestMode); const setGuestMode = useStore((s) => s.setGuestMode);
 
   const [boot, setBoot] = useState<'splash' | 'landing' | 'auth' | 'app'>('splash');
-  // Splash/landing/login run ONLY on the first visit. Once seen (persisted),
-  // home opens straight into the app — no logo animation or login replay.
-  const nextBoot = (): 'landing' | 'auth' | 'app' => (!landingSeen || !langChosen) ? 'landing' : (user || guestMode) ? 'app' : 'auth';
+  // Opening flow: splash → landing (welcome) → login → app. The landing
+  // page shows once (welcomeSeen persisted); after Start, returning
+  // visitors go straight to the app (or login if signed out).
+  const nextBoot = (): 'landing' | 'auth' | 'app' => !welcomeSeen ? 'landing' : (user || guestMode) ? 'app' : 'auth';
   useIsomorphicLayoutEffect(() => { if (splashSeen) setBoot(nextBoot()); }, []); // eslint-disable-line
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [cartOpen, setCartOpen] = useState(false);
@@ -201,6 +203,15 @@ export default function Home() {
   };
 
   if (boot === 'splash') return <Splash onDone={() => { setSplashSeen(true); setBoot(nextBoot()); }} />;
+
+  if (boot === 'landing') {
+    return (
+      <Landing
+        onStart={() => { setLandingSeen(true); setLangChosen(true); setWelcomeSeen(true); setBoot(user ? 'app' : 'auth'); }}
+        onMatch={() => { setLandingSeen(true); setLangChosen(true); setWelcomeSeen(true); setGuestMode(true); setBoot('app'); setTimeout(() => setShadeOpen(true), 350); }}
+      />
+    );
+  }
 
   if (boot === 'auth') {
     return (
