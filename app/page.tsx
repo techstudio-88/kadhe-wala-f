@@ -169,11 +169,11 @@ export default function Home() {
 
   const offerSlides: OfferSlide[] = [
     { id: 'promo-bride', eyebrow: 'Promo · Tap to apply', title: 'BRIDE10 — 10% OFF', sub: 'Flat 10% off on bridal orders over ₹999 (max ₹250). Auto-applies in your cart.', cta: 'Apply BRIDE10', cls: 'from-brand-900 via-brand-700 to-brand-500', icon: 'percent', onClick: () => setToast(applyPromo('BRIDE10')) },
-    { id: 'promo-first', eyebrow: 'New here?', title: 'FIRST50 — ₹50 OFF', sub: 'Pehle order par ₹50 off, ₹499+ ke orders par. Kada pair se shuruaat karo.', cta: 'Apply FIRST50', cls: 'from-emerald-950 via-emerald-800 to-emerald-600', icon: 'percent', onClick: () => setToast(applyPromo('FIRST50')) },
-    { id: 'shade', eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'), cta: t(lang, 'hero1c'), cls: 'from-fuchsia-950 via-fuchsia-800 to-fuchsia-600', icon: 'camera', image: '/images/custom/03.jpg', onClick: () => setShadeOpen(true) },
-    { id: 'boutique', eyebrow: 'Boutique B2B', title: 'Karkhana Sample Packs', sub: '₹999 se shuruaat — 12 styles test karo, phir bulk lot lo. GST invoice included.', cta: 'Boutique mode kholo', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'factory', image: '/images/bridal/06.jpg', onClick: () => { setMode('boutique'); document.getElementById('boutique')?.scrollIntoView({ behavior: 'smooth' }); } },
-    { id: 'karkhana', eyebrow: 'Firozabad Karkhana Direct', title: 'Glass chudi — factory rate par', sub: 'Beech ke dealer hatao. Karkhane se seedha glass chudi dozen sirf ₹299 se, 2–4 din mein delivery.', cta: 'Glass chudi dekho', cls: 'from-emerald-950 via-emerald-800 to-emerald-600', icon: 'factory', image: '/images/glass/06.jpg', onClick: () => { setCategory('glass'); scrollGrid(); } },
-    { id: 'velvet', eyebrow: 'Bridal Keepsake', title: 'Velvet box par naam engraving', sub: 'Bride ka naam + wedding date gold-foil mein — pehle spelling proof, phir packing. Shaadi ka perfect gift.', cta: 'Velvet boxes dekho', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'gift', image: '/images/velvet/02.jpg', onClick: () => { setCategory('velvet'); scrollGrid(); } },
+    { id: 'promo-first', eyebrow: 'New here?', title: 'FIRST50 — ₹50 OFF', sub: 'Flat ₹50 off on your first order above ₹499. Start with a kada pair.', cta: 'Apply FIRST50', cls: 'from-emerald-950 via-emerald-800 to-emerald-600', icon: 'percent', onClick: () => setToast(applyPromo('FIRST50')) },
+    { id: 'shade', eyebrow: 'Custom · 24–48H', title: t(lang, 'hero1t'), sub: t(lang, 'hero1s'), cta: t(lang, 'hero1c'), cls: 'from-brand-950 via-brand-800 to-brand-600', icon: 'camera', image: '/images/custom/03.jpg', onClick: () => setShadeOpen(true) },
+    { id: 'boutique', eyebrow: 'Boutique B2B', title: 'Karkhana Sample Packs', sub: 'Sample packs from ₹999 — test 12 styles, then order bulk lots. GST invoice included.', cta: 'Open boutique mode', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'factory', image: '/images/bridal/06.jpg', onClick: () => { setMode('boutique'); document.getElementById('boutique')?.scrollIntoView({ behavior: 'smooth' }); } },
+    { id: 'karkhana', eyebrow: 'Firozabad Karkhana Direct', title: 'Glass chudi — factory rate par', sub: 'No dealers in between. Glass bangle dozens from ₹299 straight from the karkhana, delivered in 2–4 days.', cta: 'View glass bangles', cls: 'from-emerald-950 via-emerald-800 to-emerald-600', icon: 'factory', image: '/images/glass/06.jpg', onClick: () => { setCategory('glass'); scrollGrid(); } },
+    { id: 'velvet', eyebrow: 'Bridal Keepsake', title: 'Velvet box par naam engraving', sub: 'The bride’s name + wedding date in gold foil — spelling proof first, then packing. The perfect wedding gift.', cta: 'View velvet boxes', cls: 'from-gold-700 via-gold-600 to-gold-400', icon: 'gift', image: '/images/velvet/02.jpg', onClick: () => { setCategory('velvet'); scrollGrid(); } },
   ];
 
   const [recentPop, setRecentPop] = useState<Product | null>(null);
@@ -239,16 +239,16 @@ export default function Home() {
 
         {/* Trust strip */}
         <Reveal delay={80}>
-          <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3" aria-label="Store promises">
+          <section className="grid grid-cols-4 lg:grid-cols-4 gap-2 sm:gap-2.5 mt-3" aria-label="Store promises">
             {[
               { icon: <Truck size={17} />, t: t(lang, 'modeInstant'), s: `In ${location.city} & nearby` },
               { icon: <Sparkles size={17} />, t: 'Photo shade-match', s: '24–48H karkhana made' },
               { icon: <BadgeCheck size={17} />, t: 'Free size exchange', s: '2-2 to 2-10, no questions' },
               { icon: <ShieldCheck size={17} />, t: 'UPI · Card · COD', s: 'GST invoice on request' },
-            ].map((x) => (
-              <div key={x.t} className="bg-white border border-brand-100 rounded-2xl px-3 py-2.5 flex items-center gap-2.5 hover:shadow-card hover:-translate-y-0.5 transition-all duration-300">
-                <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-900 text-gold-300 grid place-items-center shrink-0 shadow-card">{x.icon}</span>
-                <span><span className="block text-xs font-extrabold leading-tight">{x.t}</span><span className="block text-[11px] text-neutral-400">{x.s}</span></span>
+            ].map((x, xi) => (
+              <div key={x.t} className={`bg-gradient-to-br from-white ${['to-emerald-50', 'to-gold-50', 'to-brand-50', 'to-sky-50'][xi]} border border-brand-100 rounded-2xl px-2 sm:px-3 py-2.5 sm:py-3 flex items-center justify-center sm:justify-start gap-2.5 hover:shadow-card hover:-translate-y-0.5 transition-all duration-300`}>
+                <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-900 text-gold-300 grid place-items-center shrink-0 shadow-card">{x.icon}</span>
+                <span className="hidden sm:block min-w-0"><span className="block text-xs font-extrabold leading-tight truncate">{x.t}</span><span className="block text-[11px] text-neutral-500 truncate">{x.s}</span></span>
               </div>
             ))}
           </section>
@@ -319,12 +319,12 @@ export default function Home() {
       </main>
       <Link href="/sell" className="group relative block overflow-hidden rounded-full mt-6 shadow-card animate-rise focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/custom/02.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-35 transition-transform duration-700 group-hover:scale-105" />
+            <img src="/images/custom/02.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-60 transition-transform duration-700 group-hover:scale-105 [mask-image:linear-gradient(to_right,black_52%,transparent_97%)]" />
             <span className="absolute inset-0 bg-gradient-to-r from-brand-950/90 via-brand-900/70 to-transparent" aria-hidden />
             <span className="relative block p-5 sm:p-7">
               <span className="text-[11px] font-extrabold tracking-[.2em] uppercase text-gold-300">Seller Programme</span>
               <span className="block text-white text-2xl sm:text-3xl font-black mt-1">Run a shop, godown or karkhana?</span>
-              <span className="block text-brand-100 text-xs mt-1 max-w-md">Khanak par apna stock list karo — poore Bharat ke customers tak pahuncho, weekly payments ke saath.</span>
+              <span className="block text-brand-100 text-xs mt-1 max-w-md">List your stock on Khanak — reach customers across India, with weekly payments.</span>
               <span className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-xl bg-gold-400 text-brand-950 font-extrabold text-xs group-hover:brightness-105 active:scale-95 transition">Become a seller <ArrowRight size={16} /></span>
             </span>
           </Link>

@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bike, Check, Gift, Loader2, Minus, Plus, ShieldCheck, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
 import { t } from '@/lib/i18n';
 import { ENGRAVING_FEE, FREE_DELIVERY_ABOVE, PROMOS } from '@/data/catalog';
 import { cartTotals, useStore, type Order } from '@/store/cartStore';
 import { inr } from '@/lib/format';
+import { syncCartReminder } from '@/lib/cartReminder';
 import BangleArt from './BangleArt';
 
 export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean; onClose: () => void; onPlaced: (o: Order) => void }) {
@@ -16,6 +17,22 @@ export default function CartDrawer({ open, onClose, onPlaced }: { open: boolean;
   const profile = useStore((s) => s.profile); const addresses = useStore((s) => s.addresses); const location = useStore((s) => s.location);
   const setProfile = useStore((s) => s.setProfile);
   const lang = useStore((s) => s.lang);
+  const userPhone = useStore((s) => s.user?.phone || '');
+  const userName = useStore((s) => s.user?.name || '');
+  const phoneVerified = useStore((s) => s.phoneVerified);
+  // Automatic "cart is waiting" WhatsApp reminders: enrol this customer's
+  // phone while the cart has items (server sends every 2 days via cron),
+  // cancel automatically when the cart empties.
+  const reminderSig = useRef('');
+  useEffect(() => {
+    const phone = (userPhone || (phoneVerified ? profile.phone : '')).replace(/\D/g, '').slice(-10);
+    if (!/^[6-9]\d{9}$/.test(phone)) return;
+    const sig = `${phone}|${items.map((i) => `${i.productId}:${i.qty}`).join(',')}`;
+    if (reminderSig.current === sig) return;
+    reminderSig.current = sig;
+    if (items.length === 0) { syncCartReminder({ phone, clear: true }); return; }
+    syncCartReminder({ phone, name: profile.name || userName, productName: items[0].name, cartValue: items.reduce((a, i) => a + i.price * i.qty, 0) });
+  }, [items, userPhone, userName, phoneVerified, profile.phone, profile.name]);
 
   const [code, setCode] = useState(''); const [promoMsg, setPromoMsg] = useState('');
   const [name, setName] = useState(profile.name); const [phone, setPhone] = useState(profile.phone);

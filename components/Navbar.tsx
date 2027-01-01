@@ -203,7 +203,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
           </div>
           <div className="lg:hidden pb-2.5">{searchBox('search-mobile')}</div>
         </div>
-        <div className="bg-brand-950/70 text-brand-100 text-[11px] overflow-hidden" aria-label="Store updates">
+        <div className="bg-brand-950/70 text-brand-100 text-[11px] overflow-hidden mx-3 sm:mx-4 mt-1.5 mb-1 rounded-full shadow-[0_8px_20px_rgba(46,8,21,.35)] ring-1 ring-white/15" aria-label="Store updates">
           <div className="flex w-max animate-marquee py-1.5 will-change-transform">
             {[0, 1].map((dup) => (
               <span key={dup} className="flex items-center shrink-0 whitespace-nowrap" aria-hidden={dup === 1}>

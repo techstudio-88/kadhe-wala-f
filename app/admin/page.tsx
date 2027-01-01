@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Ban, Camera, Download, Eye, EyeOff, History, IndianRupee, LifeBuoy, Lock, LogOut, Megaphone, Percent, Package, Pause, Play, RefreshCcw, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Star, Store, TrendingUp, Truck, UserCheck, Users, X } from 'lucide-react';
+import { Ban, BellRing, Camera, Check, Download, Eye, EyeOff, History, KeyRound, MessageCircle, IndianRupee, LifeBuoy, Lock, LogOut, Megaphone, Percent, Package, Pause, Play, RefreshCcw, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Star, Store, TrendingUp, Truck, UserCheck, Users, X } from 'lucide-react';
 import type { AdminRole } from '@/lib/adminGuard';
 import ToastViewport from '@/components/ToastViewport';
+import JSZip from 'jszip';
 import OrderTimeline from '@/components/OrderTimeline';
 import BangleArt from '@/components/BangleArt';
 import { CATEGORIES, PRODUCTS, poolFor } from '@/data/catalog';
@@ -47,6 +48,9 @@ export default function AdminPage() {
   const [err, setErr] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [prePhone, setPrePhone] = useState(''); const [preName, setPreName] = useState('');
+  const [otpPanel, setOtpPanel] = useState<any>(null);
+  const [otpTestPhone, setOtpTestPhone] = useState('');
+  const [otpBusy, setOtpBusy] = useState(false);
 
   const pushToast = useStore((s) => s.pushToast);
   const localOrders = useStore((s) => s.orders);
@@ -113,11 +117,11 @@ export default function AdminPage() {
         if (!phone) return;
         const cur = cmap.get(phone);
         if (cur) {
-          cur.status = rc.status;
+          cur.status = rc.status || cur.status;
           if (rc.email) cur.email = rc.email;
           if (rc.name && !cur.name) cur.name = rc.name;
         } else {
-          cmap.set(phone, { phone: rc.phone, email: rc.email || '', name: rc.name || '', status: rc.status, ordersCount: rc.ordersCount || 0, totalSpent: rc.totalSpent || 0, firstAt: rc.firstAt || rc.updatedAt || Date.now(), lastAt: rc.lastAt || rc.updatedAt || Date.now() });
+          cmap.set(phone, { phone: rc.phone, email: rc.email || '', name: rc.name || '', status: rc.status || 'NORMAL', ordersCount: rc.ordersCount || 0, totalSpent: rc.totalSpent || 0, firstAt: rc.firstAt || rc.updatedAt || Date.now(), lastAt: rc.lastAt || rc.updatedAt || Date.now() });
         }
       });
       setCustomers([...cmap.values()].sort((a, b) => b.totalSpent - a.totalSpent));
@@ -136,6 +140,9 @@ export default function AdminPage() {
       .catch(() => {});
   }, [unlocked, pin]);
 
+  const loadOtpPanel = useCallback(() => { api('/api/admin/otp').then((d) => setOtpPanel(d)).catch(() => {}); }, [api]);
+  useEffect(() => { if (unlocked && role === 'super') loadOtpPanel(); }, [unlocked, role, loadOtpPanel]); // eslint-disable-line
+
   const allowed: TabId[] = role === 'super'
     ? ['overview', 'orders', 'customers', 'products', 'matches', 'sellers', 'support', 'coupons']
     : role === 'orders'
@@ -145,7 +152,7 @@ export default function AdminPage() {
   useEffect(() => { if (!allowed.includes(tab)) setTab(allowed[0]); }, [role]); // eslint-disable-line
 
   const unlock = () => { sessionStorage.setItem('khanak-admin-pin', pin); setUnlocked(true); pushToast('Welcome back.', 'info'); };
-  const lock = () => { sessionStorage.removeItem('khanak-admin-pin'); setUnlocked(false); setPin(''); };
+  const lock = () => { sessionStorage.removeItem('khanak-admin-pin'); sessionStorage.removeItem('khanak-admin-role'); setUnlocked(false); setPin(''); window.location.reload(); };
 
   /* ── summaries ─────────────────────────────────────────────────── */
   const live = useMemo(() => orders.filter((o) => o.status !== 'CANCELLED'), [orders]);
@@ -194,6 +201,38 @@ export default function AdminPage() {
   const refuseOrder = (o: OrderRow) => {
     if (!window.confirm(`Order #${o.id} (${inr(Number(o.total || 0))}) Reject this order? This will cancel it permanently.`)) return;
     setOrderStatus(o.id, 'CANCELLED');
+  };
+
+  /** Downloads one product image per order item as a ZIP named after the order. */
+  const downloadOrderZip = async (o: OrderRow) => {
+    pushToast(`Preparing images for order #${o.id}…`, 'info');
+    try {
+      const zip = new JSZip();
+      const folder = zip.folder(`order-${o.id}`);
+      let added = 0;
+      const used = new Map<string, number>();
+      for (const i of (o.items || [])) {
+        const prod: any = PRODUCTS.find((pp) => pp.id === i.productId) || listedItems.find((li: any) => li.id === i.productId);
+        const src: string | undefined = prod?.image || (prod?.category ? poolFor(prod.category)[0] : undefined);
+        if (!src) continue;
+        try {
+          const blob = await (await fetch(src)).blob();
+          const base = String(i.name || i.productId || 'item').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'item';
+          const n = (used.get(base) || 0) + 1;
+          used.set(base, n);
+          folder?.file(`${base}${i.size ? `-${i.size}` : ''}${n > 1 ? `-${n}` : ''}.jpg`, blob);
+          added++;
+        } catch { /* skip image that could not be fetched */ }
+      }
+      if (!added || !folder) { pushToast('No product images found for this order.', 'err'); return; }
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Order-${o.id}.zip`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      pushToast(`Downloaded ${added} product image(s) for order #${o.id}.`, 'ok');
+    } catch { pushToast('ZIP could not be created — please try again.', 'err'); }
   };
 
   const setMatchStatus = async (id: string, status: string) => {
@@ -317,21 +356,72 @@ export default function AdminPage() {
     try {
       await api('/api/admin/announcement', { method: 'POST', body: JSON.stringify({ text }) });
       setAnnText(text);
-      pushToast(text ? 'Announcement sabko dikhne lagi 📣' : 'Announcement hata di gayi.', 'ok');
-    } catch (err: any) { pushToast(err?.message || 'Publish nahi hua.', 'err'); } finally { setAnnBusy(false); }
+      pushToast(text ? 'Announcement is now live for everyone' : 'Announcement removed.', 'ok');
+    } catch (err: any) { pushToast(err?.message || 'Publish failed — please retry.', 'err'); } finally { setAnnBusy(false); }
   };
+  const sendTestOtp = async () => {
+    const ph = otpTestPhone.replace(/\D/g, '').slice(-10);
+    if (!/^[6-9]\d{9}$/.test(ph)) { pushToast('Enter a valid 10-digit test number.', 'err'); return; }
+    setOtpBusy(true);
+    try {
+      const d = await api('/api/admin/otp', { method: 'POST', body: JSON.stringify({ phone: ph }) });
+      pushToast(d.demoCode ? `Demo OTP for ${ph}: ${d.demoCode}` : `Test OTP sent via OpenWA to ${ph}.`, 'ok');
+      loadOtpPanel();
+    } catch (e: any) { pushToast(e?.message || 'Test OTP failed.', 'err'); }
+    setOtpBusy(false);
+  };
+
   const downloadCsv = (rows: string[][], name: string) => {
     const csv = rows.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
     a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
-  const exportCustomersCsv = () => downloadCsv([
-    ['Name', 'Phone', 'Email', 'Status', 'Orders', 'Total Spent (Rs)', 'First Order', 'Last Order'],
-    ...customers.map((c) => [c.name || '', c.phone, c.email || '', c.status, String(c.ordersCount), String(c.totalSpent), new Date(c.firstAt).toLocaleDateString('en-IN'), new Date(c.lastAt).toLocaleDateString('en-IN')]),
-  ], 'khanak-customers');
+  const exportCustomersCsv = () => {
+    const byPhone = new Map<string, any>();
+    const blank = (phone: string) => ({ phone, orders: 0, spent: 0, mrpValue: 0, discount: 0, savings: 0, items: 0, cities: new Set<string>(), pincodes: new Set<string>(), payments: new Set<string>(), cats: new Map<string, number>(), firstAt: Infinity, lastAt: 0, lastProduct: '' });
+    for (const o of orders) {
+      const phone = normPhone((o as any).phone || '');
+      if (!phone) continue;
+      const g = byPhone.get(phone) || blank(phone);
+      byPhone.set(phone, g);
+      if (o.status === 'CANCELLED') continue;
+      g.orders += 1;
+      g.spent += Number(o.total || 0);
+      g.discount += Number((o as any).discount || 0);
+      g.firstAt = Math.min(g.firstAt, Number(o.createdAt || 0));
+      g.lastAt = Math.max(g.lastAt, Number(o.createdAt || 0));
+      if (o.city) g.cities.add(o.city);
+      if (o.pincode) g.pincodes.add(String(o.pincode));
+      if (o.payment) g.payments.add(o.payment);
+      for (const i of (o.items || [])) {
+        const qty = Number(i.qty || 0);
+        g.items += qty;
+        g.mrpValue += Number(i.mrp || i.price || 0) * qty;
+        g.savings += Math.max(0, Number(i.mrp || 0) - Number(i.price || 0)) * qty;
+        const prod: any = PRODUCTS.find((pp) => pp.id === i.productId);
+        const cat = prod?.category || 'other';
+        g.cats.set(cat, (g.cats.get(cat) || 0) + qty);
+        if (i.name) g.lastProduct = i.name;
+      }
+    }
+    const fmtD = (t: number) => (t && isFinite(t) ? new Date(t).toLocaleDateString('en-IN') : '');
+    const rows: string[][] = [
+      ['Khanak Customer Report — full details per customer (opens cleanly in Excel)', '', '', '', '', '', '', '', '', '', '', '', `Generated ${new Date().toLocaleString('en-IN')}`],
+      ['Name', 'Phone (WhatsApp)', 'Email', 'Account Status', 'Segment', 'Total Orders', 'Total Spent (Rs)', 'MRP Value (Rs)', 'Offer/Discount Availed (Rs)', 'Price Savings vs MRP (Rs)', 'Avg Order Value (Rs)', 'Items Bought', 'First Order', 'Last Order', 'Cities Delivered', 'Pincodes', 'Payments Used', 'Top Category', 'Last Product Bought'],
+      ...customers.map((c) => {
+        const g = byPhone.get(normPhone(c.phone)) || blank(c.phone);
+        const spent = g.orders ? g.spent : c.totalSpent;
+        const ords = g.orders || c.ordersCount;
+        const segment = spent >= 25000 ? 'VIP' : ords >= 5 ? 'Loyal' : ords >= 2 ? 'Repeat' : ords === 1 ? 'New' : 'No orders yet';
+        const topCat = [...g.cats.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+        return [c.name || '', c.phone, c.email || '', c.status, segment, String(ords), String(Math.round(spent)), String(Math.round(g.mrpValue)), String(Math.round(g.discount)), String(Math.round(g.savings)), String(ords ? Math.round(spent / ords) : 0), String(g.items), fmtD(g.firstAt === Infinity ? c.firstAt : g.firstAt), fmtD(g.lastAt || c.lastAt), [...g.cities].join(' / '), [...g.pincodes].join(', '), [...g.payments].join(', '), topCat, g.lastProduct];
+      }),
+    ];
+    downloadCsv(rows, 'khanak-customers-full');
+  };
   const exportProductsCsv = () => downloadCsv([
     ['ID', 'Name', 'Category', 'Pack', 'Live Price (Rs)', 'Live MRP (Rs)', 'Status', 'Featured'],
     ...PRODUCTS.map((p) => { const f = flags[p.id] || {}; return [p.id, p.name, p.category, p.pack, String(f.price ?? p.price), String(p.mrp ?? ''), f.active === false ? 'Hidden' : 'Live', f.featured ? 'Yes' : '']; }),
@@ -340,14 +430,14 @@ export default function AdminPage() {
 
   const saveListing = async (e: FormEvent) => {
     e.preventDefault();
-    if (Number(itemForm.mrp) < Number(itemForm.price)) { pushToast('MRP price se zyada hona chahiye.', 'err'); return; }
+    if (Number(itemForm.mrp) < Number(itemForm.price)) { pushToast('MRP must be higher than the price.', 'err'); return; }
     setSavingItem(true);
     try {
       const d = await api('/api/admin/listings', { method: 'POST', body: JSON.stringify({ name: itemForm.name, category: itemForm.category, pack: itemForm.pack, price: Number(itemForm.price), mrp: Number(itemForm.mrp), stock: Number(itemForm.stock || 0), desc: itemForm.desc, badge: itemForm.badge || undefined, image: itemForm.image || undefined, instant: itemForm.instant, personalisable: itemForm.personalisable }) });
       setListedItems(d.listings || []);
       setItemForm({ name: '', category: itemForm.category, pack: '', price: '', mrp: '', stock: '50', badge: '', desc: '', image: '', instant: true, personalisable: false });
-      pushToast(`"${d.product.name}" store mein live ho gaya 🎉`, 'ok');
-    } catch (err: any) { pushToast(err?.message || 'Item list nahi hua.', 'err'); } finally { setSavingItem(false); }
+      pushToast(`"${d.product.name}" is now live in the store`, 'ok');
+    } catch (err: any) { pushToast(err?.message || 'Item could not be listed.', 'err'); } finally { setSavingItem(false); }
   };
   const removeListing = async (id: string) => {
     try {
@@ -475,6 +565,61 @@ export default function AdminPage() {
                 </button>
               ))}
             </div>
+            {role === 'super' && otpPanel?.panel && (
+              <section className="bg-white border border-brand-100 rounded-3xl p-4 shadow-card mb-2.5 animate-rise" aria-label="WhatsApp OTP gateway (OpenWA)">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-extrabold text-sm flex items-center gap-1.5"><MessageCircle size={15} className="text-emerald-600" /> WhatsApp OTP — OpenWA Gateway</h3>
+                  <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${otpPanel.panel.configured ? 'bg-emerald-600 text-white' : 'bg-amber-400 text-brand-950'}`}>{otpPanel.panel.configured ? 'LIVE' : 'DEMO MODE'}</span>
+                  <span className="text-[11px] text-neutral-400">{otpPanel.panel.baseHost || 'gateway not configured yet'}</span>
+                  <span className="flex-1" />
+                  <button onClick={loadOtpPanel} className="text-[11px] font-extrabold text-brand-700 underline underline-offset-2">Refresh</button>
+                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-3 text-center">
+                  {[
+                    ['OTP sent', otpPanel.panel.stats.sent],
+                    ['OTP verified', otpPanel.panel.stats.verified],
+                    ['Failed / expired', otpPanel.panel.stats.failed],
+                    ['Reminders enrolled', otpPanel.reminders.enrolled],
+                    ['Reminders sent', otpPanel.reminders.totalSent],
+                    ['Due now', otpPanel.reminders.dueNow],
+                  ].map(([label, value]) => (
+                    <div key={label as string} className="bg-brand-50 border border-brand-100 rounded-xl py-2 px-1">
+                      <p className="text-base font-black text-brand-800">{value}</p>
+                      <p className="text-[9px] font-extrabold text-neutral-500 uppercase tracking-wide leading-tight">{label}</p>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[11px] text-neutral-400 mt-2 flex items-center gap-1"><KeyRound size={12} /> Keys status (Vercel env):</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-[11px] font-bold text-neutral-600">
+                  {([
+                    ['OPENWA_BASE_URL', otpPanel.panel.hasBaseUrl],
+                    [`OPENWA_APP_SLUG${otpPanel.panel.appSlug ? ` (${otpPanel.panel.appSlug})` : ''}`, otpPanel.panel.hasAppSlug],
+                    ['OPENWA_API_KEY', otpPanel.panel.hasApiKey],
+                    ['CRON_SECRET (auto reminders)', otpPanel.panel.cronSecretSet],
+                  ] as [string, boolean][]).map(([label, ok]) => (
+                    <span key={label} className="inline-flex items-center gap-1">{ok ? <Check size={12} className="text-emerald-600" /> : <X size={12} className="text-red-500" />}{label}</span>
+                  ))}
+                </div>
+                <p className="text-[11px] text-neutral-400 mt-2 leading-relaxed flex items-start gap-1"><BellRing size={12} className="mt-0.5 shrink-0" /> "Your cart is waiting" reminders auto-send from the business WhatsApp every 2 days (daily cron 03:00 UTC) once OpenWA is live — in demo mode they stay queued harmlessly.</p>
+                <div className="flex flex-wrap items-center gap-2 mt-3">
+                  <input value={otpTestPhone} onChange={(e) => setOtpTestPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" placeholder="Test mobile (10-digit)" aria-label="Test mobile number" className="border rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-600 flex-1 min-w-[170px] max-w-xs" />
+                  <button onClick={sendTestOtp} disabled={otpBusy} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold disabled:opacity-60 active:scale-95 transition"><MessageCircle size={14} /> {otpBusy ? 'Sending…' : 'Send test OTP'}</button>
+                </div>
+                {otpPanel.panel.recent?.length > 0 && (
+                  <ul className="mt-3 space-y-1 text-[11px]">
+                    {otpPanel.panel.recent.slice(0, 6).map((e: any, i: number) => (
+                      <li key={i} className="flex flex-wrap items-center gap-2 border-b border-brand-50 pb-1 last:border-0">
+                        <span className={`font-black px-1.5 py-0.5 rounded ${e.action === 'verified' ? 'bg-emerald-100 text-emerald-800' : e.action === 'sent' ? 'bg-brand-50 text-brand-700' : 'bg-red-50 text-red-600'}`}>{String(e.action).toUpperCase()}</span>
+                        <span className="font-bold">{e.phone}</span>
+                        <span className="text-neutral-400">via {e.via}</span>
+                        <span className="flex-1" />
+                        <span className="text-neutral-400">{new Date(e.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
             {role === 'super' && (
               <div className="bg-gradient-to-r from-brand-950 to-brand-800 text-white rounded-3xl p-4 shadow-card mb-2.5 animate-rise" aria-label="Store announcement">
                 <p className="font-extrabold text-sm flex items-center gap-1.5"><Megaphone size={15} className="text-gold-300" /> Store Announcement Bar</p>
@@ -578,7 +723,7 @@ export default function AdminPage() {
                 <ul className="mt-3 space-y-2 text-xs">
                   {audit.slice(0, 8).map((a) => (
                     <li key={a.id} className="flex flex-wrap items-center gap-2 border-b border-brand-50 pb-2 last:border-0 last:pb-0">
-                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${a.role === 'super' ? 'bg-brand-700 text-white' : a.role === 'orders' ? 'bg-emerald-100 text-emerald-800' : 'bg-gold-100 text-gold-700'}`}>{a.role.toUpperCase()}</span>
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${a.role === 'super' ? 'bg-brand-700 text-white' : a.role === 'orders' ? 'bg-emerald-100 text-emerald-800' : 'bg-gold-100 text-gold-700'}`}>{(a.role || 'admin').toUpperCase()}</span>
                       <span className="font-bold flex-1 min-w-[160px]">{a.action} <span className="text-neutral-400 font-semibold">· {a.target}{a.detail ? ` · ${a.detail}` : ''}</span></span>
                       <span className="text-neutral-400 font-semibold shrink-0">{new Date(a.ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                     </li>
@@ -622,6 +767,7 @@ export default function AdminPage() {
                     {o.status !== 'CANCELLED' && (
                       <button onClick={() => refuseOrder(o)} className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border-2 border-red-500 text-red-600 text-xs font-extrabold hover:bg-red-50 active:scale-95 transition"><X size={14} /> Reject</button>
                     )}
+                    <button onClick={() => downloadOrderZip(o)} aria-label={`Download product images ZIP for order ${o.id}`} className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold hover:bg-brand-800 active:scale-95 transition"><Download size={14} /> Images ZIP</button>
                     <button onClick={() => setExpanded(open ? null : o.id)} aria-expanded={open} className="px-3.5 py-2.5 rounded-xl bg-brand-50 text-brand-800 text-xs font-extrabold active:scale-95 transition">{open ? 'Close' : 'View Details'}</button>
                   </div>
 
@@ -631,7 +777,7 @@ export default function AdminPage() {
                         <div className="bg-cream border border-brand-100 rounded-xl p-3">
                           <p className="font-extrabold text-neutral-500 uppercase tracking-wide text-[10px]">Customer & Delivery</p>
                           <p className="font-bold text-sm mt-1">{o.name || 'Customer'}{o.phone ? <> · <a href={`tel:${o.phone}`} className="text-brand-700 underline underline-offset-2">{o.phone}</a></> : ''}</p>
-                          <p className="text-neutral-500 leading-relaxed mt-0.5">{o.address || 'Address nahi mila'}, {o.city || ''} — {o.pincode || ''}</p>
+                          <p className="text-neutral-500 leading-relaxed mt-0.5">{o.address || 'Address not available'}, {o.city || ''} — {o.pincode || ''}</p>
                           <p className="text-neutral-400 mt-0.5">Hub: {o.hub || 'Firozabad'} · Payment: {o.payment || '—'} · {o.etaLabel || ''}</p>
                         </div>
                         <div className="bg-cream border border-brand-100 rounded-xl p-3">
@@ -639,7 +785,9 @@ export default function AdminPage() {
                           <ul className="mt-1.5 space-y-1">
                             {(o.items || []).map((i: any, ix: number) => (
                               <li key={ix} className="flex justify-between gap-2">
-                                <span className="min-w-0"><b className="truncate block">{i.name} ×{i.qty}</b><span className="text-neutral-400">Size {i.size}{i.custom ? ` · ${i.custom.shadeName}${i.custom.style ? ` · ${i.custom.style}` : ''}${i.custom.finish ? ` · ${i.custom.finish}` : ''}` : ''}{i.personalisation ? ` · Engraving: “${i.personalisation.brideName}”` : ''}</span></span>
+                                <span className="min-w-0">{i.productId && (PRODUCTS.some((pp) => pp.id === i.productId) || String(i.productId).startsWith('x') || listedItems.some((li: any) => li.id === i.productId)) ? (
+                                  <a href={`/product/${i.productId}`} target="_blank" rel="noreferrer" className="truncate block font-bold text-brand-800 underline decoration-brand-200 underline-offset-2 hover:text-brand-600" title="Open product page">{i.name} ×{i.qty}</a>
+                                ) : (<b className="truncate block">{i.name} ×{i.qty}</b>)}<span className="text-neutral-400">Size {i.size}{i.custom ? ` · ${i.custom.shadeName}${i.custom.style ? ` · ${i.custom.style}` : ''}${i.custom.finish ? ` · ${i.custom.finish}` : ''}` : ''}{i.personalisation ? ` · Engraving: “${i.personalisation.brideName}”` : ''}</span></span>
                                 <b className="shrink-0">{inr(Number(i.price || 0) * Number(i.qty || 0))}</b>
                               </li>
                             ))}
@@ -674,7 +822,7 @@ export default function AdminPage() {
             <div className="bg-white border border-dashed border-brand-300 rounded-2xl p-3.5 mb-3 flex flex-wrap items-center gap-2">
               <p className="text-xs font-extrabold text-brand-800 w-full sm:w-auto">Restrict a customer before their first order:</p>
               <input value={prePhone} onChange={(e) => setPrePhone(e.target.value)} inputMode="tel" placeholder="10-digit mobile number" aria-label="Customer mobile number" className="border rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-600 flex-1 min-w-[150px]" />
-              <input value={preName} onChange={(e) => setPreName(e.target.value)} placeholder="Naam (optional)" aria-label="Customer name (optional)" className="border rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-600 flex-1 min-w-[130px]" />
+              <input value={preName} onChange={(e) => setPreName(e.target.value)} placeholder="Name (optional)" aria-label="Customer name (optional)" className="border rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-600 flex-1 min-w-[130px]" />
               <button onClick={() => preBan('HOLD')} className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold hover:bg-amber-600 active:scale-95 transition"><Pause size={13} /> Place on Hold</button>
               <button onClick={() => preBan('BANNED')} className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-red-600 text-white text-xs font-extrabold hover:bg-red-700 active:scale-95 transition"><Ban size={13} /> Block</button>
             </div>
@@ -688,7 +836,7 @@ export default function AdminPage() {
                     <p className="font-extrabold text-sm flex flex-wrap items-center gap-1.5">{c.name || 'Customer'}
                       <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${c.status === 'BANNED' ? 'bg-red-600 text-white' : c.status === 'HOLD' ? 'bg-amber-500 text-white' : 'bg-emerald-100 text-emerald-800'}`}>{c.status === 'NORMAL' ? 'NORMAL' : c.status === 'HOLD' ? 'ON HOLD — ORDERING BLOCKED' : 'BLOCKED — SIGN-IN DISABLED'}</span>
                     </p>
-                    <p className="text-xs text-neutral-500">{c.email || 'email nahi'} · {c.phone || 'phone nahi'} · {c.ordersCount} orders · kul {inr(c.totalSpent)} kharcha · pehla order {new Date(c.firstAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                    <p className="text-xs text-neutral-500">{c.email || 'no email'} · {c.phone || 'no phone'} · {c.ordersCount} orders · spent {inr(c.totalSpent)} total · first order {new Date(c.firstAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                   </div>
                   <span className="flex flex-wrap gap-1.5">
                     {c.status === 'NORMAL' && <>
@@ -902,8 +1050,8 @@ export default function AdminPage() {
         {tab === 'coupons' && (
           <section className="mt-4" aria-label="Coupons">
             <form onSubmit={saveCoupon} className="bg-white border border-brand-100 rounded-3xl p-4 shadow-card animate-rise">
-              <h3 className="font-extrabold text-sm flex items-center gap-1.5"><Percent size={15} className="text-brand-600" /> Naya Coupon Banao</h3>
-              <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">Coupon banate hi live ho jata hai — customers checkout par laga sakte hain. Same code dubara save karne se purana coupon update ho jata hai.</p>
+              <h3 className="font-extrabold text-sm flex items-center gap-1.5"><Percent size={15} className="text-brand-600" /> Create a new coupon</h3>
+              <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">The coupon goes live as soon as you save it — customers can apply it at checkout. Saving the same code again updates the existing coupon.</p>
               <div className="grid sm:grid-cols-3 gap-2.5 mt-3">
                 <label className="text-[11px] font-extrabold text-neutral-400">CODE
                   <input value={cForm.code} onChange={(e) => setCForm({ ...cForm, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} required maxLength={16} placeholder="e.g. DIWALI20" aria-label="Coupon code" className={`${selCls} block w-full mt-1`} />

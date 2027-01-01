@@ -73,7 +73,7 @@ export default function GiftBoxesPage() {
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Wedding date for QR preview" className="border rounded-xl px-3 py-2.5 text-sm bg-cream outline-none focus:ring-2 focus:ring-brand-600" />
             </div>
           </div>
-          <div className="justify-self-center"><QRCode value={qrValue} size={132} label="Scan karo — gift card khulega" /></div>
+          <div className="justify-self-center"><QRCode value={qrValue} size={132} label="Scan to open your gift card" /></div>
         </section>
 
         <div className="mt-8">

@@ -77,7 +77,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
               <div className="space-y-3">
                 <section className="bg-white border border-brand-100 rounded-3xl p-4 shadow-card text-center animate-rise" style={{ animationDelay: '100ms' }} aria-label="Order QR code">
-                  <QRCode value={`${origin || 'https://khanak'}${origin ? `/order/${order.id}` : ''} — Khanak Order ${order.id}`} size={140} label={`Scan karo — Order #${order.id} live tracking`} />
+                  <QRCode value={`${origin || 'https://khanak.in'}/order/${order.id}`} size={140} label={`Scan for live tracking — Order #${order.id}`} />
                 </section>
                 <section className="bg-white border border-brand-100 rounded-3xl p-4 shadow-card animate-rise" style={{ animationDelay: '180ms' }} aria-label="Receipt">
                   <h2 className="font-extrabold text-sm">Receipt</h2>

@@ -13,6 +13,20 @@ function book(): Map<string, OtpRecord> {
 
 const norm = (phone: string) => (phone || '').replace(/\D/g, '').slice(-10);
 
+// Recent OTP activity (ring buffer, latest first) — surfaced in Admin.
+interface OtpEvent { at: number; phone: string; action: 'sent' | 'verified' | 'failed' | 'cooldown' | 'expired'; via: string }
+function events(): OtpEvent[] {
+  const g = globalThis as any;
+  g.__khanakOtpEvents ||= [];
+  return g.__khanakOtpEvents as OtpEvent[];
+}
+const maskPhone = (p: string) => { const d = norm(p); return d.length >= 4 ? `XXXXXX${d.slice(-4)}` : 'XXXXXX'; };
+function logEvent(phone: string, action: OtpEvent['action'], via: string) {
+  const arr = events();
+  arr.unshift({ at: Date.now(), phone: maskPhone(phone), action, via });
+  if (arr.length > 80) arr.length = 80;
+}
+
 export function openwaConfig() {
   const base = (process.env.OPENWA_BASE_URL || '').replace(/\/$/, '');
   const slug = process.env.OPENWA_APP_SLUG || '';
@@ -36,9 +50,9 @@ async function openwaCall(path: string, body: Record<string, unknown>): Promise<
 
 export async function sendOtp(phoneRaw: string): Promise<{ ok: boolean; via: 'openwa' | 'demo'; demoCode?: string; error?: string }> {
   const phone = norm(phoneRaw);
-  if (!/^[6-9]\d{9}$/.test(phone)) return { ok: false, via: 'demo', error: 'Enter a valid 10-digit mobile number.' };
+  if (!/^[6-9]\d{9}$/.test(phone)) { logEvent(phone, 'failed', 'demo'); return { ok: false, via: 'demo', error: 'Enter a valid 10-digit mobile number.' }; }
   const rec = book().get(phone);
-  if (rec && Date.now() - rec.lastSentAt < 30000) return { ok: false, via: 'demo', error: 'An OTP was just sent — please wait 30 seconds and try again.' };
+  if (rec && Date.now() - rec.lastSentAt < 30000) { logEvent(phone, 'cooldown', 'demo'); return { ok: false, via: 'demo', error: 'An OTP was just sent — please wait 30 seconds and try again.' }; }
 
   const cfg = openwaConfig();
   const code = String(Math.floor(100000 + Math.random() * 900000));
@@ -46,10 +60,12 @@ export async function sendOtp(phoneRaw: string): Promise<{ ok: boolean; via: 'op
 
   if (cfg.configured) {
     const ok = await openwaCall('send-otp', { phone: `91${phone}` });
-    if (ok) return { ok: true, via: 'openwa' };
+    if (ok) { logEvent(phone, 'sent', 'openwa'); return { ok: true, via: 'openwa' }; }
+    logEvent(phone, 'sent', 'demo-fallback');
     // Gateway unreachable — fall back to demo code so flow never hard-blocks.
     return { ok: true, via: 'demo', demoCode: code };
   }
+  logEvent(phone, 'sent', 'demo');
   return { ok: true, via: 'demo', demoCode: code };
 }
 
@@ -63,19 +79,61 @@ export async function verifyOtp(phoneRaw: string, codeRaw: string): Promise<{ ok
       const rec = book().get(phone);
       if (rec) rec.verifiedUntil = Date.now() + 30 * 60 * 1000;
       else book().set(phone, { code: 'external', expiresAt: 0, lastSentAt: 0, verifiedUntil: Date.now() + 30 * 60 * 1000 });
+      logEvent(phone, 'verified', 'openwa');
       return { ok: true };
     }
     // fall through to local check (gateway may be the demo instance)
   }
   const rec = book().get(phone);
-  if (!rec) return { ok: false, error: 'Please request an OTP first, then verify.' };
-  if (Date.now() > rec.expiresAt) return { ok: false, error: 'OTP expired — please request a new one.' };
-  if (rec.code !== code) return { ok: false, error: 'Invalid OTP — please check and try again.' };
+  if (!rec) { logEvent(phone, 'failed', 'demo'); return { ok: false, error: 'Please request an OTP first, then verify.' }; }
+  if (Date.now() > rec.expiresAt) { logEvent(phone, 'expired', 'demo'); return { ok: false, error: 'OTP expired — please request a new one.' }; }
+  if (rec.code !== code) { logEvent(phone, 'failed', 'demo'); return { ok: false, error: 'Invalid OTP — please check and try again.' }; }
   rec.verifiedUntil = Date.now() + 30 * 60 * 1000;
+  logEvent(phone, 'verified', 'demo');
   return { ok: true };
 }
 
 export function isPhoneVerified(phoneRaw: string): boolean {
   const rec = book().get(norm(phoneRaw));
   return !!rec && rec.verifiedUntil > Date.now();
+}
+
+/** Sends an arbitrary WhatsApp text via the OpenWA gateway (used for
+ *  automatic cart reminders). The gateway's send-message endpoint is tried
+ *  first; without a configured gateway this reports demo mode so callers
+ *  can keep reminders queued instead of marking them sent. */
+export async function sendWhatsAppText(phoneRaw: string, text: string): Promise<{ ok: boolean; via: 'openwa' | 'demo'; error?: string }> {
+  const phone = norm(phoneRaw);
+  if (!/^[6-9]\d{9}$/.test(phone)) return { ok: false, via: 'demo', error: 'Invalid phone number.' };
+  const cfg = openwaConfig();
+  if (cfg.configured) {
+    const ok = await openwaCall('send-message', { phone: `91${phone}`, message: text });
+    if (ok) { logEvent(phone, 'sent', 'openwa:message'); return { ok: true, via: 'openwa' }; }
+    return { ok: false, via: 'demo', error: 'OpenWA gateway rejected the message.' };
+  }
+  return { ok: true, via: 'demo' };
+}
+
+/** Admin panel snapshot: gateway config status + OTP activity. */
+export function getOtpPanel() {
+  const cfg = openwaConfig();
+  const ev = events();
+  let baseHost = '';
+  try { baseHost = cfg.base ? new URL(cfg.base).host : ''; } catch { baseHost = ''; }
+  return {
+    configured: cfg.configured,
+    demoMode: !cfg.configured,
+    baseHost,
+    hasBaseUrl: !!cfg.base,
+    hasAppSlug: !!cfg.slug,
+    hasApiKey: !!cfg.key,
+    appSlug: cfg.slug || '',
+    cronSecretSet: !!process.env.CRON_SECRET,
+    stats: {
+      sent: ev.filter((e) => e.action === 'sent').length,
+      verified: ev.filter((e) => e.action === 'verified').length,
+      failed: ev.filter((e) => e.action === 'failed' || e.action === 'expired').length,
+    },
+    recent: ev.slice(0, 12),
+  };
 }
