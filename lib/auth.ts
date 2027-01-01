@@ -69,3 +69,16 @@ export async function signupUser(name: string, email: string, phone: string, pas
   void apiAuth({ mode: 'signup', name: user.name, email: clean, phone: user.phone, passwordHash: hash });
   return { ok: true, msg: 'Account created', user: { name: user.name, email: clean, phone: user.phone } };
 }
+
+/** Forgot-password reset for accounts stored on this device (the demo
+ *  login store). Updates the local SHA-256 digest; the caller should then
+ *  ask the visitor to log in with the new password. */
+export async function resetPasswordLocal(email: string, newPassword: string): Promise<{ ok: boolean; msg: string }> {
+  const clean = email.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)) return { ok: false, msg: 'Enter the email used for your account.' };
+  if (newPassword.length < 6) return { ok: false, msg: 'New password must be at least 6 characters.' };
+  const existing = getLocalUsers().find((u) => u.email === clean);
+  if (!existing) return { ok: false, msg: 'No account found for this email on this device. Please sign up first.' };
+  saveLocalUser({ ...existing, hash: await sha256Hex(newPassword) });
+  return { ok: true, msg: 'Password updated. Please log in with your new password.' };
+}
