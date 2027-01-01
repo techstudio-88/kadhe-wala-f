@@ -30,7 +30,7 @@ export interface CartItem {
   custom?: { shadeName: string; shadeCss: string; style: string; finish?: string; photoThumb?: string };
 }
 export interface Order {
-  id: string; items: CartItem[]; subtotal: number; discount: number; promoCode?: string;
+  id: string; items: CartItem[]; subtotal: number; discount: number; promoCode?: string; email?: string;
   deliveryFee: number; handlingFee: number; engravingFee: number; total: number;
   name: string; phone: string; address: string; pincode: string; city: string;
   payment: string; etaLabel: string; hasCustom: boolean; createdAt: number; hub: string; status?: string;
@@ -41,7 +41,7 @@ export type Mode = 'instant' | 'custom' | 'boutique';
 interface State {
   items: CartItem[]; promoCode?: string; orders: Order[]; wishlist: string[];
   defaultSize: BangleSize; profile: { name: string; phone: string };
-  addresses: Address[]; location: { pincode: string; area: string; city: string; eta: string; hub: string };
+  addresses: Address[]; location: { pincode: string; area: string; city: string; eta: string; hub: string; distKm?: number };
   lang: LangId; user: AppUser | null; langChosen: boolean;
   landingSeen: boolean; customerStatus: CustomerStatus; productFlags: Record<string, ProductFlag>;
   announcement: string; setAnnouncement: (t: string) => void;
@@ -49,6 +49,7 @@ interface State {
   splashSeen: boolean; setSplashSeen: (v: boolean) => void;
   guestMode: boolean; setGuestMode: (v: boolean) => void;
   customProducts: Product[]; hydrateListings: () => void; setCustomProducts: (p: Product[]) => void;
+  vault: Record<string, any>; phoneVerified: boolean; setPhoneVerified: (v: boolean) => void;
   setLandingSeen: (v: boolean) => void; setCustomerStatus: (s: CustomerStatus) => void;
   setProductFlag: (id: string, patch: ProductFlag) => void; hydrateProductFlags: (f: Record<string, ProductFlag>) => void;
   cartBump: number;
@@ -82,12 +83,49 @@ export const useStore = create<State>()(persist((set, get) => ({
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })),
   updateOrderStatus: (id, status) => set((s) => ({ orders: s.orders.map((o) => o.id === id ? { ...o, status } : o) })),
   lang: 'en', user: null, langChosen: false,
-  landingSeen: false, customerStatus: 'NORMAL', productFlags: {}, cartBump: 0, announcement: '', clientPromos: PROMOS, splashSeen: false, guestMode: false, customProducts: [],
-  setLang: (lang) => set({ lang }), setUser: (user) => set({ user }), setLangChosen: (langChosen) => set({ langChosen }),
+  landingSeen: false, customerStatus: 'NORMAL', productFlags: {}, cartBump: 0, announcement: '', clientPromos: PROMOS, splashSeen: false, guestMode: false, customProducts: [], vault: {}, phoneVerified: false,
+  setLang: (lang) => set({ lang }),
+  setUser: (user) => {
+    const s = get();
+    const pick = (st: any) => ({ items: st.items, promoCode: st.promoCode, orders: st.orders, wishlist: st.wishlist, addresses: st.addresses, profile: st.profile, defaultSize: st.defaultSize });
+    const keyOf = (u: AppUser | null, guest: boolean) => u ? `u:${((u as any).email || (u as any).phone || 'x').toLowerCase()}` : guest ? 'guest' : 'anon';
+    const vault: Record<string, any> = { ...(s.vault as any) };
+    const prevKey = keyOf(s.user, s.guestMode);
+    vault[prevKey] = pick(s);
+    const newKey = keyOf(user, false);
+    const saved = vault[newKey];
+    let merged: any = {};
+    if (saved) {
+      if (prevKey === 'guest' && newKey.startsWith('u:')) {
+        const ordersById = new Map<string, any>();
+        [...(saved.orders || []), ...(s.orders || [])].forEach((o: any) => ordersById.set(o.id, o));
+        const cartByKey = new Map<string, any>();
+        [...(saved.items || []), ...(s.items || [])].forEach((it: any) => { const ex = cartByKey.get(it.key); if (ex) ex.qty = Math.min(20, ex.qty + it.qty); else cartByKey.set(it.key, { ...it }); });
+        merged = {
+          orders: [...ordersById.values()], items: [...cartByKey.values()],
+          wishlist: Array.from(new Set([...(saved.wishlist || []), ...(s.wishlist || [])])),
+          addresses: [...(saved.addresses || []), ...(s.addresses || [])],
+          profile: saved.profile?.name ? saved.profile : s.profile,
+          defaultSize: saved.defaultSize || s.defaultSize, promoCode: saved.promoCode || s.promoCode,
+        };
+      } else merged = saved;
+    }
+    set({ user, guestMode: user ? false : s.guestMode, vault, ...merged });
+  },
+  setLangChosen: (langChosen) => set({ langChosen }),
   setLandingSeen: (landingSeen) => set({ landingSeen }), setCustomerStatus: (customerStatus) => set({ customerStatus }),
   setAnnouncement: (announcement) => set({ announcement }),
-  setSplashSeen: (splashSeen) => set({ splashSeen }), setGuestMode: (guestMode) => set({ guestMode }),
+  setSplashSeen: (splashSeen) => set({ splashSeen }), setGuestMode: (guestMode) => {
+    const s = get();
+    if (s.user) { set({ guestMode }); return; }
+    const pick = (st: any) => ({ items: st.items, promoCode: st.promoCode, orders: st.orders, wishlist: st.wishlist, addresses: st.addresses, profile: st.profile, defaultSize: st.defaultSize });
+    const vault: Record<string, any> = { ...(s.vault as any) };
+    vault[s.guestMode ? 'guest' : 'anon'] = pick(s);
+    const saved = vault[guestMode ? 'guest' : 'anon'];
+    set({ guestMode, vault, ...(saved || {}) });
+  },
   setCustomProducts: (customProducts) => set({ customProducts }),
+  setPhoneVerified: (phoneVerified) => set({ phoneVerified }),
   hydratePromos: () => { fetch('/api/coupons').then((r) => r.json()).then((d) => { if (Array.isArray(d.promos) && d.promos.length) set({ clientPromos: d.promos }); }).catch(() => {}); },
   hydrateListings: () => { fetch('/api/products').then((r) => r.json()).then((d) => { if (Array.isArray(d.products)) set({ customProducts: d.products.filter((p: Product) => p.id.startsWith('x')) }); }).catch(() => {}); },
   setProductFlag: (id, patch) => set((s) => ({ productFlags: { ...s.productFlags, [id]: { ...(s.productFlags[id] || {}), ...patch } } })),
@@ -130,10 +168,10 @@ export const useStore = create<State>()(persist((set, get) => ({
   setLocation: (location) => set({ location }),
 }), {
   name: 'khanak-store-v1',
-  partialize: (s) => ({ items: s.items, promoCode: s.promoCode, orders: s.orders, wishlist: s.wishlist, defaultSize: s.defaultSize, profile: s.profile, addresses: s.addresses, location: s.location, lang: s.lang, user: s.user, langChosen: s.langChosen, landingSeen: s.landingSeen, customerStatus: s.customerStatus, productFlags: s.productFlags, announcement: s.announcement, splashSeen: s.splashSeen, guestMode: s.guestMode }),
+  partialize: (s) => ({ items: s.items, promoCode: s.promoCode, orders: s.orders, wishlist: s.wishlist, defaultSize: s.defaultSize, profile: s.profile, addresses: s.addresses, location: s.location, lang: s.lang, user: s.user, langChosen: s.langChosen, landingSeen: s.landingSeen, customerStatus: s.customerStatus, productFlags: s.productFlags, announcement: s.announcement, splashSeen: s.splashSeen, guestMode: s.guestMode, vault: s.vault, phoneVerified: s.phoneVerified }),
 }));
 
-export interface Totals { subtotal: number; mrpTotal: number; discount: number; deliveryFee: number; handlingFee: number; engravingFee: number; total: number; count: number; savings: number }
+export interface Totals { subtotal: number; mrpTotal: number; discount: number; autoOffer: number; deliveryFee: number; handlingFee: number; engravingFee: number; total: number; count: number; savings: number }
 export function cartTotals(items: CartItem[], promoCode?: string, promos: Promo[] = PROMOS): Totals {
   const subtotal = items.reduce((a, i) => a + i.price * i.qty, 0);
   const mrpTotal = items.reduce((a, i) => a + (i.mrp || i.price) * i.qty, 0);
@@ -145,7 +183,8 @@ export function cartTotals(items: CartItem[], promoCode?: string, promos: Promo[
   }
   const deliveryFee = items.length === 0 || subtotal >= FREE_DELIVERY_ABOVE ? 0 : 49;
   const handlingFee = items.length === 0 || subtotal >= 999 ? 0 : 25;
-  return { subtotal, mrpTotal, discount, deliveryFee, handlingFee, engravingFee, total: Math.max(0, subtotal - discount + deliveryFee + handlingFee + engravingFee), count: items.reduce((a, i) => a + i.qty, 0), savings: (mrpTotal - subtotal) + discount };
+  const autoOffer = subtotal >= 1159 ? 50 : 0;
+  return { subtotal, mrpTotal, discount, autoOffer, deliveryFee, handlingFee, engravingFee, total: Math.max(0, subtotal - discount - autoOffer + deliveryFee + handlingFee + engravingFee), count: items.reduce((a, i) => a + i.qty, 0), savings: (mrpTotal - subtotal) + discount + autoOffer };
 }
 
 /** Demo-accelerated live tracking step: a step every ~18s (instant) / 40s (custom). */

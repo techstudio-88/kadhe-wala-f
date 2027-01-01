@@ -35,6 +35,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { status, note } = parsed.data;
   logAudit(adminRole(req) || 'super', 'Order status → ' + status, id, note || '');
 
+  // Customer status email (best-effort, never blocks the admin action).
+  void (async () => {
+    try {
+      const { sendMail, orderStatusEmail } = await import('@/lib/mailer');
+      let ord: any = memory.find((o) => o.id === id);
+      const sb2 = getSupabaseServer();
+      if (!ord && sb2) { const { data } = await sb2.from('khanak_orders').select('*').eq('id', id).maybeSingle(); ord = data; }
+      const email = ord?.email || ord?.customer_email;
+      if (email) { const m = orderStatusEmail({ ...ord, id }, status); await sendMail({ to: email, subject: m.subject, html: m.html }); }
+    } catch { /* best-effort */ }
+  })();
+
   const supabase = getSupabaseServer();
   if (supabase) {
     try {

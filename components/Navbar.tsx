@@ -3,6 +3,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BellRing, Camera, ChevronDown, Globe, Loader2, LocateFixed, MapPin, Mic, Search, ShoppingCart, Store, User, X, Check, Bike } from 'lucide-react';
 import { primeMedia } from '@/lib/geo';
+import { etaForPincode } from '@/lib/eta';
+import LogoMark from '@/components/LogoMark';
 import { LANGS, langLabel, t } from '@/lib/i18n';
 import { CITIES, PRODUCTS, TRENDING_SEARCHES } from '@/data/catalog';
 import { useStore, cartTotals } from '@/store/cartStore';
@@ -12,12 +14,9 @@ import BangleArt from './BangleArt';
 function Logo() {
   return (
     <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex items-center gap-2 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 rounded-lg" aria-label="Khanak home">
-      <span className="relative w-9 h-9">
-        <span className="absolute inset-0 rounded-full border-[5px] border-gold-400" />
-        <span className="absolute inset-[7px] rounded-full border-[3px] border-brand-200" />
-      </span>
+      <LogoMark size={38} tone="light" className="shrink-0" />
       <span className="leading-none text-left">
-        <span className="block text-[22px] font-black tracking-tight text-white">khanak<span className="text-gold-400">.</span></span>
+        <span className="block text-[22px] font-black tracking-tight text-white">khanak</span>
         <span className="hidden sm:block text-[9px] font-bold tracking-[.18em] text-brand-200 uppercase">kade · kangan · chudi</span>
       </span>
     </button>
@@ -74,7 +73,8 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
   const savePin = () => {
     if (!/^\d{6}$/.test(pin)) { setPinErr('Enter a valid 6-digit Indian pincode'); return; }
     const known = CITIES.find((c) => c.pincode === pin);
-    setLocation({ pincode: pin, area: known?.area || location.area, city: known?.city || location.city, eta: known?.eta || '2-4 days', hub: known?.hub || 'Partner Hub' });
+    const zone = etaForPincode(pin);
+    setLocation({ pincode: pin, area: known?.area || `PIN ${pin}`, city: known?.city || 'India', eta: known?.eta || zone.etaLabel, hub: known?.hub || 'Firozabad Karkhana Hub', distKm: zone.approxKm });
     setPinErr(''); setLocOpen(false);
   };
 
@@ -99,7 +99,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
         let best = CITIES[0]; let bestKm = Infinity;
         CITIES.forEach((c) => { const km = haversineKm(here, HUB_COORDS[c.city]); if (km < bestKm) { bestKm = km; best = c; } });
         const eta = bestKm < 15 ? '1-2 days' : bestKm < 40 ? '2-3 days' : bestKm < 90 ? '3-4 days' : '4-6 days';
-        setLocation({ pincode: best.pincode, area: best.area, city: best.city, eta, hub: best.hub });
+        setLocation({ pincode: best.pincode, area: best.area, city: best.city, eta, hub: best.hub, distKm: Math.round(bestKm) });
         setLocMsg(`${t(lang, 'locationFound')} — nearest hub ${best.city} (~${Math.round(bestKm)} km away)`);
         setTimeout(() => setLocOpen(false), 1100);
       },
@@ -113,6 +113,14 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
     );
   };
   const [locErr, setLocErr] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    (navigator as any).permissions?.query?.({ name: 'geolocation' }).then((perm: any) => {
+      if (!cancelled && perm.state === 'granted') useMyLocation();
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const searchBox = (id: string) => (
     <div className="relative w-full">
@@ -152,6 +160,8 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
       )}
     </div>
   );
+
+  const MARQUEE_ITEMS = ['Live from Firozabad karkhana batches', 'Free delivery over ₹559', 'Lehenga-match made in 3–5 days', 'COD available across India', '7-day breakage replacement guarantee', 'Free size exchange 2-2 to 2-10', 'Velvet box naam engraving available'];
 
   return (
     <>
@@ -193,12 +203,16 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
           </div>
           <div className="lg:hidden pb-2.5">{searchBox('search-mobile')}</div>
         </div>
-        <div className="bg-brand-950/60 text-brand-100 text-[11px]">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 py-1.5 flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
-            <span className="flex items-center gap-1.5 font-semibold"><Bike size={13} className="text-gold-300" /> {announcement ? announcement : `${location.hub} is packing now`}</span>
-            <span className="text-brand-300">•</span><span>Live from Firozabad karkhana batches</span>
-            <span className="text-brand-300">•</span><span>Free delivery over ₹499</span>
-            <span className="text-brand-300">•</span><span className="flex items-center gap-1"><BellRing size={12} className="text-gold-300" /> Lehenga-match made in 3-5 days</span>
+        <div className="bg-brand-950/70 text-brand-100 text-[11px] overflow-hidden" aria-label="Store updates">
+          <div className="flex w-max animate-marquee py-1.5 will-change-transform">
+            {[0, 1].map((dup) => (
+              <span key={dup} className="flex items-center shrink-0 whitespace-nowrap" aria-hidden={dup === 1}>
+                <span className="flex items-center gap-1.5 mx-4 font-extrabold text-gold-300"><Bike size={13} />{announcement || `${location.hub} is packing now`}</span>
+                {MARQUEE_ITEMS.map((it) => (
+                  <span key={it} className="flex items-center gap-1.5 mx-4"><span className="text-brand-400" aria-hidden>✦</span>{it}</span>
+                ))}
+              </span>
+            ))}
           </div>
         </div>
       </header>
@@ -224,21 +238,7 @@ export default function Navbar({ onOpenCart, onOpenAccount, onOpenShade }: { onO
               <button onClick={savePin} className="px-4 py-2.5 rounded-xl bg-brand-700 text-white font-bold text-sm hover:bg-brand-800">Use pincode</button>
             </div>
             {pinErr && <p className="text-xs text-red-600 mt-1.5 font-semibold" role="alert">{pinErr}</p>}
-            <div className="mt-4 space-y-1.5">
-              <p className="text-xs font-bold text-neutral-500 uppercase tracking-wide">Cities we serve from</p>
-              {CITIES.map((c) => {
-                const active = location.pincode === c.pincode;
-                return (
-                  <button key={c.pincode} onClick={() => { setLocation({ pincode: c.pincode, area: c.area, city: c.city, eta: c.eta, hub: c.hub }); setLocOpen(false); }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left ${active ? 'border-brand-600 bg-brand-50' : 'border-neutral-200 hover:border-brand-300'}`}>
-                    <MapPin size={17} className="text-brand-600 shrink-0" />
-                    <span className="flex-1"><span className="block text-sm font-bold">{c.area}, {c.city} <span className="text-neutral-400 font-semibold">{c.pincode}</span></span>
-                      <span className="block text-xs text-neutral-500">{c.hub} · Deliver in {c.eta}</span></span>
-                    {active && <Check size={17} className="text-brand-700" />}
-                  </button>
-                );
-              })}
-            </div>
+            
           </div>
         </div>
       )}

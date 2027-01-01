@@ -29,7 +29,7 @@ export default function AiMatchPage() {
       <SiteHeader />
       <main className="max-w-6xl mx-auto px-3 sm:px-4 py-5 pb-24">
         <Reveal>
-          <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-800 to-fuchsia-800 text-white p-5 sm:p-8 shadow-card">
+          <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 text-white p-5 sm:p-8 shadow-card">
             <div className="absolute -right-8 -top-8 w-44 h-44 rounded-full border-[14px] border-gold-300/25 animate-floaty" aria-hidden />
             <p className="text-[11px] font-extrabold tracking-[.2em] uppercase text-gold-300 flex items-center gap-1.5"><Sparkles size={13} /> AI Match Engine · Lehenga Shade-Match</p>
             <h1 className="text-3xl sm:text-4xl font-black mt-1.5 leading-tight">Photo bhejo, exact-shade bangles pao.</h1>

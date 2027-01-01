@@ -16,7 +16,8 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
   const addresses = useStore((s) => s.addresses); const addAddress = useStore((s) => s.addAddress); const removeAddress = useStore((s) => s.removeAddress);
   const wishlist = useStore((s) => s.wishlist);
   const lang = useStore((s) => s.lang); const setLang = useStore((s) => s.setLang);
-  const user = useStore((s) => s.user); const setUser = useStore((s) => s.setUser);
+  const user = useStore((s) => s.user);
+  const displayName = profile.name || user?.name || ''; const setUser = useStore((s) => s.setUser);
   const [tab, setTab] = useState<'orders' | 'account'>('orders');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -61,7 +62,7 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
           <div className="flex items-start gap-3">
             <span className="w-11 h-11 rounded-2xl bg-gold-400 text-brand-950 grid place-items-center shrink-0"><User size={22} /></span>
             <div className="flex-1 min-w-0">
-              <h2 className="font-extrabold text-lg leading-tight">{profile.name ? `Namaste, ${profile.name.split(' ')[0]}` : 'Your Khanak account'}</h2>
+              <h2 className="font-extrabold text-lg leading-tight">{profile.name ? `Namaste, ${displayName.split(' ')[0]}` : 'Your Khanak account'}</h2>
               <p className="text-xs text-brand-200 flex items-center gap-1"><Phone size={11} /> {profile.phone ? `+91 ${profile.phone}` : 'Add your mobile for order updates'} · {wishlist.length} wishlist item{wishlist.length === 1 ? '' : 's'}</p>
             </div>
             <button onClick={onClose} aria-label="Close account" className="p-2 rounded-full hover:bg-white/10"><X size={20} /></button>

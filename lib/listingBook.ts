@@ -8,11 +8,12 @@ export type ListingInput = {
   price: number; mrp: number; stock: number;
   desc?: string; badge?: string; image?: string;
   instant?: boolean; personalisable?: boolean;
-  art?: ArtKind; colors?: [string, string, string];
+  art?: ArtKind; colors?: string[];
+  images?: string[]; sizes?: string[]; highlights?: string[];
 };
 
 const ART_FOR: Record<string, ArtKind> = {
-  bridal: 'bridal', festive: 'bridal', custom: 'bridal', gifting: 'box',
+  bridal: 'bridal', festive: 'bridal', custom: 'bridal', gifting: 'box', oxidised: 'kangan', pearl: 'glass', kids: 'glass',
   kade: 'kada', kangan: 'kangan', glass: 'glass', velvet: 'box', daily: 'daily',
 };
 
@@ -58,8 +59,11 @@ export function addListing(input: ListingInput): { product: Product; listings: P
     rating: 4.5, reviews: 0,
     badge: input.badge?.trim() || 'New',
     desc: input.desc?.trim() || `${input.pack} — Firozabad karkhane mein haath se bana, piece-by-piece quality check ke baad dispatch.`,
-    colors: input.colors || d.colors,
-    art: input.art || d.art,
+    colors: input.colors?.length === 3 ? (input.colors as [string, string, string]) : d.colors,
+    images: input.images?.length ? input.images : undefined,
+    sizes: input.sizes?.length ? input.sizes : undefined,
+    highlights: input.highlights?.length ? input.highlights : undefined,
+    art: input.art || (ART_FOR[input.category] as ArtKind) || d.art,
     personalisable: !!input.personalisable,
     stock: input.stock,
     image: input.image?.trim() || d.image,

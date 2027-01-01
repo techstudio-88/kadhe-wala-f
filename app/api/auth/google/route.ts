@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   // cross-origin fetch redirect chase: JSON in, then a full navigation out.
   const wantsJson = req.nextUrl.searchParams.get('mode') === 'json' || req.headers.get('accept')?.includes('application/json');
   if (!clientId) {
-    const payload = { ok: false, configured: false, error: 'Google login abhi configure nahi hai. Vercel env mein GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET set karo — ya neeche email se login karo.' };
+    const payload = { ok: false, configured: false, error: 'Google login is not configured yet. Set GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET in Vercel env — or log in with email below.' };
     return wantsJson
       ? NextResponse.json(payload, { status: 503 })
       : NextResponse.redirect(new URL('/?google=not-configured', req.url));
