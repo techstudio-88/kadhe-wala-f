@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Bike, Check, Clock3, Download, Globe, Heart, LogOut, MapPin, PackageCheck, Phone, Plus, RotateCcw, Trash2, User, X } from 'lucide-react';
+import { Bike, Check, Clock3, Download, Globe, Heart, LogIn, LogOut, MapPin, PackageCheck, Phone, Plus, RotateCcw, Trash2, User, X } from 'lucide-react';
 import { LANGS, t } from '@/lib/i18n';
 import { SIZES, type BangleSize } from '@/data/catalog';
 import { TRACKING_STEPS, trackingStep, useStore, type Order } from '@/store/cartStore';
@@ -8,8 +8,9 @@ import { inr } from '@/lib/format';
 import BangleArt from './BangleArt';
 import OrderTimeline from './OrderTimeline';
 import { downloadInvoice } from '@/lib/invoice';
+import { syncCartReminder } from '@/lib/cartReminder';
 
-export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, onLogout }: { open: boolean; onClose: () => void; initialOrderId?: string | null; onCartOpen: () => void; onLogout?: () => void }) {
+export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, onLogout, onLogin }: { open: boolean; onClose: () => void; initialOrderId?: string | null; onCartOpen: () => void; onLogout?: () => void; onLogin?: () => void }) {
   const orders = useStore((s) => s.orders); const reorder = useStore((s) => s.reorder);
   const profile = useStore((s) => s.profile); const setProfile = useStore((s) => s.setProfile);
   const defaultSize = useStore((s) => s.defaultSize); const setDefaultSize = useStore((s) => s.setDefaultSize);
@@ -17,7 +18,7 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
   const wishlist = useStore((s) => s.wishlist);
   const lang = useStore((s) => s.lang); const setLang = useStore((s) => s.setLang);
   const user = useStore((s) => s.user);
-  const displayName = profile.name || user?.name || ''; const setUser = useStore((s) => s.setUser);
+  const displayName = profile.name || user?.name || ''; const setUser = useStore((s) => s.setUser); const setPhoneVerified = useStore((s) => s.setPhoneVerified);
   const [tab, setTab] = useState<'orders' | 'account'>('orders');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -25,10 +26,12 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
   const [saved, setSaved] = useState(false);
   const [addrLabel, setAddrLabel] = useState('Home'); const [addrLine, setAddrLine] = useState(''); const [addrPin, setAddrPin] = useState(''); const [addrCity, setAddrCity] = useState('Moradabad');
   const [addrErr, setAddrErr] = useState('');
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setTab(initialOrderId ? 'orders' : 'orders');
+    setConfirmLogout(false);
     if (initialOrderId) setSelectedId(initialOrderId); else if (orders[0]) setSelectedId(orders[0].id);
     setName(profile.name); setPhone(profile.phone);
     const t = setInterval(() => setNow(Date.now()), 4000);
@@ -53,6 +56,13 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
     if (!/^\d{6}$/.test(addrPin)) return setAddrErr('Enter a valid 6-digit pincode.');
     addAddress({ label: addrLabel || 'Home', line: addrLine.trim(), pincode: addrPin, city: addrCity.trim() || 'Moradabad' });
     setAddrLine(''); setAddrPin(''); setAddrErr('');
+  };
+
+  const doLogout = () => {
+    const ph = (user?.phone || profile.phone || '').replace(/\D/g, '');
+    if (ph) void syncCartReminder({ phone: ph, clear: true });
+    setUser(null); setPhoneVerified(false); setConfirmLogout(false);
+    onClose(); onLogout?.();
   };
 
   return (
@@ -129,6 +139,39 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
             )
           ) : (
             <div className="space-y-4">
+              <section className="bg-white border border-brand-100 rounded-2xl p-4" aria-label="Account session">
+                {user ? (
+                  <div className="flex items-center gap-3">
+                    <span className="w-11 h-11 rounded-full bg-gradient-to-br from-brand-700 to-brand-500 text-white grid place-items-center font-black text-lg shrink-0" aria-hidden>{(user.name || user.phone || 'K').trim().charAt(0).toUpperCase()}</span>
+                    <span className="flex-1 min-w-0">
+                      <b className="block truncate text-sm">{user.name || 'Khanak customer'}</b>
+                      <span className="block text-xs text-neutral-400 truncate">{user.email || (user.phone ? `+91 ${user.phone}` : 'Signed in on this device')}</span>
+                    </span>
+                    {confirmLogout ? (
+                      <span className="flex items-center gap-1.5 shrink-0 animate-rise">
+                        <button onClick={doLogout} className="px-3.5 py-2.5 rounded-xl bg-red-600 text-white text-sm font-extrabold hover:bg-red-700 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400">Confirm log out</button>
+                        <button onClick={() => setConfirmLogout(false)} className="px-3 py-2.5 rounded-xl border-2 border-neutral-200 text-neutral-600 text-sm font-extrabold hover:border-neutral-300 active:scale-95 transition">Cancel</button>
+                      </span>
+                    ) : (
+                      <button onClick={() => setConfirmLogout(true)} className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-100 text-red-700 text-sm font-extrabold hover:bg-red-100 active:scale-95 transition shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
+                        <LogOut size={15} /> {t(lang, 'logout')}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <span className="w-11 h-11 rounded-full bg-brand-50 text-brand-700 grid place-items-center shrink-0" aria-hidden><User size={20} /></span>
+                    <span className="flex-1 min-w-0">
+                      <b className="block truncate text-sm">Browsing as guest</b>
+                      <span className="block text-xs text-neutral-400 truncate">Log in to sync orders, sizes & wishlist.</span>
+                    </span>
+                    <button onClick={() => { onClose(); onLogin?.(); }} className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brand-700 text-white text-sm font-extrabold hover:bg-brand-800 active:scale-95 transition shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+                      <LogIn size={15} /> Log in
+                    </button>
+                  </div>
+                )}
+              </section>
+
               <section className="bg-white border border-brand-100 rounded-2xl p-4">
                 <h3 className="font-extrabold text-sm mb-2.5">Profile</h3>
                 <div className="grid sm:grid-cols-2 gap-2">
@@ -178,14 +221,6 @@ export default function OrderModal({ open, onClose, initialOrderId, onCartOpen, 
                       className={`px-3 py-1.5 rounded-full border-2 text-xs font-extrabold ${lang === l.id ? 'bg-brand-700 text-white border-brand-700' : 'border-neutral-200 hover:border-brand-300 bg-white'}`}>{l.native}</button>
                   ))}
                 </div>
-                {user && (
-                  <div className="mt-4 pt-3 border-t flex items-center gap-3">
-                    <span className="flex-1 text-sm min-w-0"><b className="block truncate">{user.name}</b><span className="text-xs text-neutral-400 truncate block">{user.email}</span></span>
-                    <button onClick={() => { setUser(null); onClose(); onLogout?.(); }} className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-100 text-red-700 text-sm font-extrabold hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
-                      <LogOut size={15} /> {t(lang, 'logout')}
-                    </button>
-                  </div>
-                )}
               </section>
 
               <section className="bg-white border border-brand-100 rounded-2xl p-4">

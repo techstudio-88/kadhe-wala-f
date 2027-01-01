@@ -381,7 +381,7 @@ export default function Home() {
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} onPlaced={openTracker} />
       <ShadeMatchModal open={shadeOpen} onClose={() => setShadeOpen(false)} onAdded={() => { setToast('Your shade-matched set is in the cart — bespoke making starts after checkout.'); setCartOpen(true); }} />
       <PersonalizeModal product={personalise} onClose={() => setPersonalise(null)} onAdded={() => { setToast('Personalised velvet box added to your cart.'); setCartOpen(true); }} />
-      <OrderModal open={accountOpen} onClose={() => setAccountOpen(false)} initialOrderId={trackOrderId} onCartOpen={() => setCartOpen(true)} onLogout={() => { setGuestMode(false); setBoot('auth'); }} />
+      <OrderModal open={accountOpen} onClose={() => setAccountOpen(false)} initialOrderId={trackOrderId} onCartOpen={() => setCartOpen(true)} onLogout={() => { setGuestMode(false); setBoot('auth'); setToast('Logged out. See you again soon!'); }} onLogin={() => { setBoot('auth'); }} />
       <WhatsAppFloat />
       <MobileTabBar onAccount={() => setAccountOpen(true)} />
       <ToastViewport />
