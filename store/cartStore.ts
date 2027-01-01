@@ -47,6 +47,7 @@ interface State {
   announcement: string; setAnnouncement: (t: string) => void;
   clientPromos: Promo[]; hydratePromos: () => void;
   splashSeen: boolean; setSplashSeen: (v: boolean) => void;
+  welcomeSeen: boolean; setWelcomeSeen: (v: boolean) => void;
   guestMode: boolean; setGuestMode: (v: boolean) => void;
   customProducts: Product[]; hydrateListings: () => void; setCustomProducts: (p: Product[]) => void;
   vault: Record<string, any>; phoneVerified: boolean; setPhoneVerified: (v: boolean) => void;
@@ -83,7 +84,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })),
   updateOrderStatus: (id, status) => set((s) => ({ orders: s.orders.map((o) => o.id === id ? { ...o, status } : o) })),
   lang: 'en', user: null, langChosen: false,
-  landingSeen: false, customerStatus: 'NORMAL', productFlags: {}, cartBump: 0, announcement: '', clientPromos: PROMOS, splashSeen: false, guestMode: false, customProducts: [], vault: {}, phoneVerified: false,
+  landingSeen: false, customerStatus: 'NORMAL', productFlags: {}, cartBump: 0, announcement: '', clientPromos: PROMOS, splashSeen: false, welcomeSeen: false, guestMode: false, customProducts: [], vault: {}, phoneVerified: false,
   setLang: (lang) => set({ lang }),
   setUser: (user) => {
     const s = get();
@@ -115,7 +116,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   setLangChosen: (langChosen) => set({ langChosen }),
   setLandingSeen: (landingSeen) => set({ landingSeen }), setCustomerStatus: (customerStatus) => set({ customerStatus }),
   setAnnouncement: (announcement) => set({ announcement }),
-  setSplashSeen: (splashSeen) => set({ splashSeen }), setGuestMode: (guestMode) => {
+  setSplashSeen: (splashSeen) => set({ splashSeen }), setWelcomeSeen: (welcomeSeen) => set({ welcomeSeen }), setGuestMode: (guestMode) => {
     const s = get();
     if (s.user) { set({ guestMode }); return; }
     const pick = (st: any) => ({ items: st.items, promoCode: st.promoCode, orders: st.orders, wishlist: st.wishlist, addresses: st.addresses, profile: st.profile, defaultSize: st.defaultSize });
@@ -168,7 +169,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   setLocation: (location) => set({ location }),
 }), {
   name: 'khanak-store-v1',
-  partialize: (s) => ({ items: s.items, promoCode: s.promoCode, orders: s.orders, wishlist: s.wishlist, defaultSize: s.defaultSize, profile: s.profile, addresses: s.addresses, location: s.location, lang: s.lang, user: s.user, langChosen: s.langChosen, landingSeen: s.landingSeen, customerStatus: s.customerStatus, productFlags: s.productFlags, announcement: s.announcement, splashSeen: s.splashSeen, guestMode: s.guestMode, vault: s.vault, phoneVerified: s.phoneVerified }),
+  partialize: (s) => ({ items: s.items, promoCode: s.promoCode, orders: s.orders, wishlist: s.wishlist, defaultSize: s.defaultSize, profile: s.profile, addresses: s.addresses, location: s.location, lang: s.lang, user: s.user, langChosen: s.langChosen, landingSeen: s.landingSeen, customerStatus: s.customerStatus, productFlags: s.productFlags, announcement: s.announcement, splashSeen: s.splashSeen, welcomeSeen: s.welcomeSeen, guestMode: s.guestMode, vault: s.vault, phoneVerified: s.phoneVerified }),
 }));
 
 export interface Totals { subtotal: number; mrpTotal: number; discount: number; autoOffer: number; deliveryFee: number; handlingFee: number; engravingFee: number; total: number; count: number; savings: number }
